@@ -1,195 +1,250 @@
-<a id="english"></a>
-# ChatGPT Smart RTL & UI Patcher
+<div align="center">
 
-**English** · [فارسی](#persian) · [العربية](#arabic)
+# ChatGPT Smart RTL Patcher
 
-A smart RTL (Right-to-Left) patcher for the official ChatGPT desktop application (including integrated coding/Codex features and legacy standalone installations). It brings polished support for Persian (Farsi), Arabic, Hebrew, and other RTL languages.
+**Read and write naturally in Persian, Arabic, and Hebrew, without disrupting English or code.**
 
-![ChatGPT Smart RTL Screenshot](codex-rtl-screenshot.png)
+A right-to-left and typography patch for the official [ChatGPT](https://chatgpt.com/download) desktop app, including its built-in Codex features and older standalone Codex installs.
 
-ChatGPT Smart RTL injects an RTL engine into the app, fixes mixed-direction typing issues, and adds a small settings panel for fonts, line height, and layout preferences.
+<a href="https://github.com/mmnaderi/chatgpt-rtl/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/releases/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Releases&amp;valueColor=38bdf8&amp;logoColor=38bdf8" /><img alt="Releases" src="https://shieldcn.dev/github/releases/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Releases&amp;valueColor=0284c7&amp;logoColor=0284c7" /></picture></a>
+<a href="https://github.com/mmnaderi/chatgpt-rtl/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/stars/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Stars&amp;valueColor=facc15&amp;logoColor=facc15" /><img alt="Stars" src="https://shieldcn.dev/github/stars/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Stars&amp;valueColor=d97706&amp;logoColor=d97706" /></picture></a>
+<a href="https://github.com/mmnaderi/chatgpt-rtl/forks"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/forks/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Forks&amp;valueColor=c084fc&amp;logoColor=c084fc" /><img alt="Forks" src="https://shieldcn.dev/github/forks/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Forks&amp;valueColor=9333ea&amp;logoColor=9333ea" /></picture></a>
+<a href="https://www.npmjs.com/package/chatgpt-rtl"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/dt/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Downloads&amp;valueColor=4ade80&amp;logoColor=4ade80" /><img alt="Downloads" src="https://shieldcn.dev/npm/dt/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Downloads&amp;valueColor=16a34a&amp;logoColor=16a34a" /></picture></a>
+
+<a href="https://github.com/mmnaderi/chatgpt-rtl/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/contributors/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Contributors&amp;valueColor=fb7185&amp;logoColor=fb7185" /><img alt="Contributors" src="https://shieldcn.dev/github/contributors/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Contributors&amp;valueColor=e11d48&amp;logoColor=e11d48" /></picture></a>
+<a href="https://github.com/mmnaderi/chatgpt-rtl/pulls?q=is%3Apr+is%3Aopen"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/open-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Open+PRs&amp;valueColor=22c55e&amp;logoColor=22c55e" /><img alt="Open PRs" src="https://shieldcn.dev/github/open-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Open+PRs&amp;valueColor=15803d&amp;logoColor=15803d" /></picture></a>
+<a href="https://github.com/mmnaderi/chatgpt-rtl/pulls?q=is%3Apr+is%3Aclosed"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/closed-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Closed+PRs&amp;valueColor=94a3b8&amp;logoColor=94a3b8" /><img alt="Closed PRs" src="https://shieldcn.dev/github/closed-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Closed+PRs&amp;valueColor=64748b&amp;logoColor=64748b" /></picture></a>
+<a href="https://github.com/mmnaderi/chatgpt-rtl/pulls?q=is%3Apr+is%3Amerged"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/merged-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=dark&amp;font=space-grotesk&amp;label=Merged+PRs&amp;valueColor=a855f7&amp;logoColor=a855f7" /><img alt="Merged PRs" src="https://shieldcn.dev/github/merged-prs/mmnaderi/chatgpt-rtl.svg?variant=secondary&amp;size=xs&amp;mode=light&amp;font=space-grotesk&amp;label=Merged+PRs&amp;valueColor=7e22ce&amp;logoColor=7e22ce" /></picture></a>
+
+[Features](#features) · [Install](#install) · [CLI Options](#cli-options) · [Uninstall](#uninstall) · [How it works](#how-it-works) · [Development](#development) · [Downloads & Stars](#downloads--stars) · [AI RTL Patches](#ai-agents--editors-rtl-patches) · [فارسی](#فارسی) · [العربية](#arabic)
+
+</div>
+
+![ChatGPT Smart RTL screenshot](codex-rtl-screenshot.png)
+
+---
+
+ChatGPT Smart RTL adds Right-to-Left (RTL) support and typography controls to the **ChatGPT desktop app**. It sets the direction of each paragraph as you type and read, while keeping code blocks, math and the app's own sidebar and menus left-to-right.
 
 ## Features
 
-- **Smart Auto-Direction**: Automatically detects if a paragraph is RTL or LTR and aligns it perfectly.
-- **Force RTL Mode**: Want everything aligned to the right? Just toggle the switch.
-- **Custom Typography**: Define different fonts for RTL text, English text, and code blocks.
-- **Line Height Control**: A precise slider to adjust the line height for better readability.
-- **Persian Keyboard Fix**: Maps `Shift + 2` to type `@` instead of `٬` on Persian keyboards.
-- **Beautiful Settings Panel**: A floating, non-intrusive UI widget at the bottom right corner.
-- **Vazirmatn Built-in**: Comes with the beautiful Vazirmatn variable font by default.
-- **Theme Compatibility**: Seamlessly adapts colors based on ChatGPT's active theme, using native color variables.
+- **Natural text direction:** Each paragraph, list item and table aligns to its own language, even while a reply is streaming. Use **Force RTL** when you want everything right-aligned.
+- **Code & math stay LTR:** Code blocks, bare arithmetic (`2 + 3 = 5`) and LaTeX (`$x^2$`) stay left-to-right inside RTL text.
+- **RTL tables:** Persian, Arabic and Hebrew tables read right-to-left, and each cell keeps its own direction.
+- **Conversation only:** RTL applies to the chat and the composer. The sidebar, menus and toolbars keep the app's native LTR.
+- **Typography your way:** Choose separate fonts for Persian/Arabic, English and code, and set the line height with a slider. Vazirmatn is embedded offline.
+- **Persian keyboard fix:** `Shift + 2` types `@` instead of `٬`.
+- **Quick controls:** A floating settings panel in the bottom corner that follows the app's light or dark theme.
 
-## Installation
+Settings are saved in `~/.chatgpt-rtl.json` and restored when you reopen the app.
 
-You don't need to download any files manually. Install Node.js first, then run the command for your operating system.
+## Install
 
-The patcher automatically checks `~/Applications` and `/Applications` for the current `ChatGPT.app` bundle and falls back to a legacy `Codex.app`. `ChatGPT Classic.app` is not a patch target because it does not use an Electron `app.asar` archive.
+Follow the steps for your operating system. [Node.js](https://nodejs.org/) is required; you don't need to clone this repository.
 
-### macOS
-Before running the patcher, make sure [Node.js](https://nodejs.org) is installed. You can install it from the official website, or if you already use Homebrew:
-```bash
-brew install node
-```
-Simply run:
-```bash
-npx chatgpt-rtl
-```
-*(The legacy alias `npx codex-rtl` is also fully supported)*
-
-Quit ChatGPT before running the command. To patch a non-standard installation explicitly:
-
-```bash
-npx chatgpt-rtl --asar "/full/path/to/app.asar"
-```
-
-> **First time?** If you get a "Permission Denied" error, the tool will **automatically open** the App Management settings page for you. Just enable the toggle for your terminal app, then run the command again. No `sudo` needed!
->
-> You can also grant permission manually: `System Settings > Privacy & Security > App Management`.
-
-### Linux
-```bash
-sudo apt install nodejs npm # Skip this line if Node.js is already installed.
-sudo npx chatgpt-rtl
-```
-
-### Windows
-Open **PowerShell** as **Administrator** (Right-click -> Run as Administrator), then run:
-```powershell
-winget install OpenJS.NodeJS.LTS # Skip this line if Node.js is already installed.
-npx chatgpt-rtl
-```
+> **Before running the patch:** Quit ChatGPT if it is open.
 
 > [!WARNING]
-> **App Updates:** To install official ChatGPT updates, first run `npx chatgpt-rtl --restore`, update the application inside ChatGPT, and then re-run `npx chatgpt-rtl` to re-apply the RTL patch. (Patched Electron apps use ad-hoc signatures for ASAR integrity, which macOS Sparkle updater requires restoring before accepting official updates).
+> **App updates:** To install an official ChatGPT update, first run `npx chatgpt-rtl --restore`, update the app, then run `npx chatgpt-rtl` again. On macOS the patched app carries an ad-hoc signature, and the Sparkle updater accepts updates only after the official signature is restored.
 
-## Restoring to Original (Uninstall)
+### macOS
 
-If you ever want to revert ChatGPT back to its original state (before the patch), quit the app and run the command with the `--restore` flag:
+1. Node.js must be installed (`brew install node` or from [nodejs.org](https://nodejs.org/)).
+2. In Terminal, run:
+
+   ```bash
+   npx chatgpt-rtl
+   ```
+
+3. If you see *Permission Denied*, the tool opens **System Settings → Privacy & Security → App Management** for you. Enable your terminal app there, then run the command again. No `sudo` needed.
+
+The patcher looks for `ChatGPT.app` in `~/Applications` and `/Applications`, then falls back to an older `Codex.app`. `ChatGPT Classic.app` is not a patch target because it has no Electron `app.asar` archive.
+
+### Linux
+
+1. Node.js must be installed (`sudo apt install nodejs npm`).
+2. In a terminal, run:
+
+   ```bash
+   sudo npx chatgpt-rtl
+   ```
+
+### Windows
+
+1. Node.js must be installed (`winget install OpenJS.NodeJS.LTS`).
+2. In PowerShell (Run as Administrator), run:
+
+   ```powershell
+   npx chatgpt-rtl
+   ```
+
+The Microsoft Store version cannot be changed in place. The patcher copies it to `%LOCALAPPDATA%\Programs\Codex-Patched`, patches the copy and puts a **Codex (Patched)** shortcut on your desktop.
+
+<a id="cli-options"></a>
+
+### CLI Options
+
+| Command | Description |
+| :--- | :--- |
+| `npx chatgpt-rtl` | **Auto-detect & patch** the installed ChatGPT app |
+| `npx chatgpt-rtl --asar "/path/to/app.asar"` | Patch an app in a non-standard location |
+| `npx chatgpt-rtl --restore` | Revert the patch and restore the original app |
+
+The old command name `npx codex-rtl` still works.
+
+<a id="uninstall"></a>
+
+## Uninstall / Revert the patch
+
+Quit ChatGPT and run with `--restore`:
 
 ```bash
 npx chatgpt-rtl --restore
 ```
-*(On Linux, run with `sudo`. On Windows, run in an Administrator terminal)*
+*(On Linux, run it with `sudo`. On Windows, run it in an Administrator terminal.)*
 
 ## How it works
 
-This CLI tool:
-
-1. Locates the current ChatGPT/Codex or legacy Codex installation.
-2. Stores a versioned backup outside the signed application bundle in `~/.codex-rtl/backups/`.
-3. Reads the real Electron entry point from `package.json` instead of assuming a fixed bootstrap filename.
-4. Preserves native `app.asar.unpacked` metadata while injecting the Smart RTL Engine.
-5. On macOS, updates `ElectronAsarIntegrity` to match the repacked archive header.
-6. On macOS, preserves the official bundle files needed for restore, re-signs only the outer app bundle ad-hoc, and verifies the complete bundle. An already broken or ad-hoc app must be reinstalled before patching.
+1. **Detection:** Finds the current ChatGPT app, or an older Codex install, and reads the real Electron entry point from `package.json`.
+2. **Safe backup:** Stores a versioned backup outside the app bundle, in `~/.codex-rtl/backups/`.
+3. **Smart injection:** Injects the RTL engine and repacks `app.asar`, keeping the native `app.asar.unpacked` files as they are.
+4. **Integrity:** Updates Electron's ASAR integrity hash to match the new archive.
+5. **macOS signing:** Keeps the official bundle files needed for restore, re-signs only the outer app ad-hoc and verifies the whole bundle. An app that is already broken or ad-hoc signed must be reinstalled before patching.
+6. **Offline font:** Embeds the Vazirmatn Variable font.
 
 ## Development
 
-The injected browser payload is assembled from source modules, so edits go in `src/`, not the generated `bin/payload.js`:
+The injected browser payload is built from source modules, so edit `src/`, not the generated `bin/payload.js`:
 
-- `src/rtl-core.cjs` — pure, DOM-free detection engine (script ranges, LaTeX/arithmetic isolation, table direction). Unit-tested.
-- `src/rtl-payload.js` — the DOM layer (observer, per-element direction, math islands, conversation scoping).
-- `src/rtl-widget.js` — the floating settings panel.
-- `tools/build-payload.mjs` — assembles the above into `bin/payload.js`.
+- `src/rtl-core.cjs`: pure, DOM-free detection engine (script ranges, LaTeX/arithmetic isolation, table direction). Unit-tested.
+- `src/rtl-payload.js`: the DOM layer (observer, per-element direction, math islands, conversation scoping).
+- `src/rtl-widget.js`: the floating settings panel.
+- `tools/build-payload.mjs`: assembles the above into `bin/payload.js`.
 
 ```bash
 npm run build   # regenerate bin/payload.js from src/
 npm test        # rebuild, then run unit + jsdom payload smoke tests
 ```
 
-`npm test` runs the pure-logic unit tests **and** a jsdom smoke test that executes the fully assembled payload against a mock DOM — this catches assembly/scope/substitution regressions that unit tests alone cannot. Please keep it green when adding enhancements.
+`npm test` runs the unit tests **and** a jsdom smoke test that runs the full assembled payload against a mock DOM. This catches assembly and scoping mistakes that unit tests alone miss. Please keep it green.
 
-## Contributing
+## Downloads & Stars
 
-Feel free to open issues or submit pull requests. Let's make ChatGPT accessible and beautiful for everyone!
+**npm downloads**
+
+<a href="https://www.npmcharts.com/compare/chatgpt-rtl"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/chatgpt-rtl.svg?font=space-grotesk&amp;color=22c55e&amp;fill=22c55e&amp;logo=false&amp;title=Downloads+%E2%80%94+chatgpt-rtl&amp;mode=dark" /><img alt="chart" src="https://shieldcn.dev/chart/npm/chatgpt-rtl.svg?font=space-grotesk&amp;color=22c55e&amp;fill=22c55e&amp;logo=false&amp;title=Downloads+%E2%80%94+chatgpt-rtl&amp;mode=light" /></picture></a>
+
+**Star history**
+
+<a href="https://www.star-history.com/?repos=mmnaderi%2Fchatgpt-rtl&type=date&legend=top-left"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/github/stars/mmnaderi/chatgpt-rtl.svg?font=space-grotesk&amp;color=eab308&amp;fill=eab308&amp;logo=false&amp;title=Stars+%E2%80%94+mmnaderi%2Fchatgpt-rtl&amp;icon=ri%3AFaStar&amp;mode=dark" /><img alt="chart" src="https://shieldcn.dev/chart/github/stars/mmnaderi/chatgpt-rtl.svg?font=space-grotesk&amp;color=eab308&amp;fill=eab308&amp;logo=false&amp;title=Stars+%E2%80%94+mmnaderi%2Fchatgpt-rtl&amp;icon=ri%3AFaStar&amp;mode=light" /></picture></a>
+
+
+## AI Agents & Editors RTL Patches
+
+A curated list of community and official RTL & typography patches for AI coding agents, assistants, and developer tools:
+
+| Tool / App | Patch Repository | Author | Description |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | [`antigravity-rtl`](https://github.com/mmnaderi/antigravity-rtl) | [@mmnaderi](https://github.com/mmnaderi) | Smart RTL & typography patcher for Antigravity and Antigravity IDE |
+| **Claude** | [`claude-desktop-rtl`](https://github.com/mmnaderi/claude-desktop-rtl) | [@mmnaderi](https://github.com/mmnaderi) | RTL and Persian typography patch for Claude Desktop |
+| **Comet** | [`comet-patch`](https://github.com/mmnaderi/comet-patch) | [@mmnaderi](https://github.com/mmnaderi) | Language-specific prompts and typography patch for Comet (macOS) |
+| **Cursor** | [`cursor-rtl`](https://github.com/mmnaderi/cursor-rtl) | [@mmnaderi](https://github.com/mmnaderi) | Smart RTL and Persian font patch for Cursor AI editor |
+| **Hermes Agent** | [`hermes-persian-rtl`](https://github.com/mmnaderi/hermes-persian-rtl) | [@mmnaderi](https://github.com/mmnaderi) | Typography & smart RTL plugin for Hermes Agent Desktop |
+| **OpenCode** | [`opencode-rtl`](https://github.com/SMhdAsadi/opencode-rtl) | [@SMhdAsadi](https://github.com/SMhdAsadi) | Smart RTL patcher for OpenCode desktop app |
+| **Qoder** | [`qoder-rtl`](https://github.com/Pezhm4n/qoder-rtl) | [@Pezhm4n](https://github.com/Pezhm4n) | RTL patcher for Qoder desktop chat |
+| **ZCode** | [`rtl-zcode`](https://github.com/Morteza-NW/rtl-zcode) | [@Morteza-NW](https://github.com/Morteza-NW) | Persian & Arabic RTL support for ZCode Desktop |
+| **Zed** | [`Zed-RTL`](https://github.com/AmirAliManzar/Zed-RTL) | [@AmirAliManzar](https://github.com/AmirAliManzar) | RTL text rendering and caret movement for Zed editor |
+
+
+> Have you created or spotted an RTL patch for another AI agent or editor? Please [open a pull request](https://github.com/mmnaderi/chatgpt-rtl/pulls) to add it here!
 
 ---
 
-<a id="persian"></a>
-
 <div dir="rtl">
 
-# اصلاح‌کنندهٔ هوشمند راست‌به‌چپ در ChatGPT
+<a id="فارسی"></a>
 
-[English](#english) · **فارسی** · [العربية](#arabic)
+## فارسی
 
-یک پچر هوشمند راست‌به‌چپ (RTL) برای اپ جدید ChatGPT (که Codex در آن ادغام شده است) و نسخه‌های قدیمی؛ با پشتیبانی از فارسی، عربی، عبری و دیگر زبان‌های RTL.
+**خواندن و نوشتن فارسی در ChatGPT، بدون به‌هم‌ریختن متن انگلیسی و کد.**
 
-ChatGPT Smart RTL یک موتور RTL را به برنامه تزریق می‌کند، مشکل تایپ و نمایش متن‌های ترکیبی راست‌به‌چپ/چپ‌به‌راست را بهتر مدیریت می‌کند، و یک پنل کوچک برای تنظیم فونت، فاصلهٔ خطوط و چیدمان در اختیار شما می‌گذارد.
+ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتیبانی راست‌به‌چپ و تنظیمات تایپوگرافی به **اپ دسکتاپ ChatGPT** (همراه با Codex داخل آن) و نسخه‌های قدیمی Codex است.
 
-## امکانات
+### امکانات
 
-- **راست‌چین هوشمند (Smart Auto-Direction)**: سیستم به طور خودکار تشخیص می‌دهد که پاراگراف شما با حرف انگلیسی شروع شده یا فارسی، و چیدمان را بر همان اساس تنظیم می‌کند.
-- **حالت راست‌چینِ اجباری (Force RTL Mode)**: دوست دارید همه چیز (حتی پیام‌های انگلیسی) کاملاً در سمت راست قرار بگیرند؟ فقط کافیست سوئیچ را روشن کنید!
-- **تنظیماتِ پیشرفتهٔ فونت**: می‌توانید برای متون فارسی، متون انگلیسی و کدهای برنامه‌نویسیِ داخل چت، فونت‌های جداگانه تعریف کنید.
-- **کنترل فاصلهٔ خطوط (Line Height)**: با استفاده از اسلایدر می‌توانید فاصلهٔ خطوط را برای خوانایی بهتر متن تنظیم کنید.
-- **حل مشکل کیبورد فارسی**: این ابزار کلید ترکیبی `Shift + 2` روی کیبورد فارسی را اصلاح می‌کند تا به جای «٬» علامت `@` تایپ شود.
-- **پنل تنظیمات زیبا**: تمام این تنظیمات در یک ویجتِ کوچک، مدرن و شناور در پایینِ صفحه قرار گرفته‌اند.
-- **فونت وزیرمتن**: فونت زیبای Vazirmatn Variable به صورت پیش‌فرض در این افزونه گنجانده شده است.
-- **همگام‌سازی خودکار با تم (Theme Compatibility)**: هماهنگی و تغییر پویای رنگ سوییچ‌های پنل با تغییر تم رنگی ChatGPT به صورت کاملاً بومی.
+- **جهت‌دهی خودکار متن:** هر پاراگراف، آیتم لیست و جدول بر اساس زبان خودش راست‌چین یا چپ‌چین می‌شود، حتی وقتی پاسخ در حال نوشته‌شدن است. با **Force RTL** همه‌چیز راست‌چین می‌شود.
+- **کد و فرمول چپ‌چین می‌مانند:** بلوک‌های کد، محاسبه‌ها (`2 + 3 = 5`) و فرمول‌های LaTeX داخل متن فارسی چپ‌به‌راست می‌مانند.
+- **جدول راست‌به‌چپ:** جدول‌های فارسی از راست خوانده می‌شوند و هر خانه جهت خودش را نگه می‌دارد.
+- **فقط داخل گفتگو:** راست‌چین فقط روی چت و کادر نوشتن اعمال می‌شود؛ نوار کناری، منوها و نوار ابزار چپ‌چین می‌مانند.
+- **تایپوگرافی دلخواه:** فونت جدا برای فارسی/عربی، انگلیسی و کد، و تنظیم فاصلهٔ خطوط. فونت **وزیرمتن (Vazirmatn Variable)** بدون نیاز به اینترنت داخل ابزار است.
+- **رفع مشکل کیبورد فارسی:** `Shift + 2` به جای «٬» علامت `@` تایپ می‌کند.
+- **دسترسی سریع:** پنل تنظیمات شناور در گوشهٔ پایین صفحه که با تم روشن یا تیرهٔ برنامه هماهنگ است.
 
-## آموزش نصب
+تنظیمات در `~/.chatgpt-rtl.json` ذخیره می‌شوند.
 
-نیازی نیست فایل‌های پروژه را دستی دانلود کنید. ابتدا Node.js را نصب کنید، سپس دستور مربوط به سیستم‌عامل خود را اجرا کنید.
+### نصب
 
-پچر به طور خودکار مسیرهای `~/Applications` و `/Applications` را برای پیدا کردن `ChatGPT.app` جدید بررسی می‌کند و در صورت نیاز به `Codex.app` قدیمی fallback می‌کند. `ChatGPT Classic.app` هدف پچ نیست، چون فایل Electron `app.asar` ندارد.
+پیش از اجرا، ChatGPT را کاملاً ببندید. [Node.js](https://nodejs.org/) لازم است.
 
-### در مک (macOS)
-قبل از اجرای پچر، مطمئن شوید [Node.js](https://nodejs.org) روی سیستم شما نصب است. می‌توانید آن را از سایت رسمی Node.js نصب کنید، یا اگر از Homebrew استفاده می‌کنید:
-```bash
-brew install node
-```
-کافیست دستور زیر را اجرا کنید:
-```bash
-npx chatgpt-rtl
-```
-پیش از اجرا، ChatGPT را کاملاً ببندید. برای مسیر غیرمعمول:
+1. **مک (macOS):**
+   ```bash
+   npx chatgpt-rtl
+   ```
+   *(در صورت خطای دسترسی، ابزار صفحهٔ App Management را باز می‌کند؛ ترمینال خود را آنجا فعال کنید و دوباره اجرا کنید. نیازی به `sudo` نیست.)*
 
-```bash
-npx chatgpt-rtl --asar "/full/path/to/app.asar"
-```
+2. **لینوکس (Linux):**
+   ```bash
+   sudo npx chatgpt-rtl
+   ```
 
-> **اولین بار؟** اگر خطای Permission Denied دریافت کردید، ابزار به صورت **خودکار** صفحهٔ تنظیمات App Management را برای شما باز می‌کند. فقط سوئیچ ترمینال خود (مثلاً Terminal، iTerm2 یا VS Code) را فعال کنید و دوباره دستور را اجرا کنید. نیازی به `sudo` نیست!
->
-> همچنین می‌توانید به صورت دستی به مسیر `System Settings > Privacy & Security > App Management` بروید.
-
-### در لینوکس
-```bash
-sudo apt install nodejs npm # اگر Node.js از قبل نصب است، این خط را رد کنید.
-sudo npx chatgpt-rtl
-```
-
-### در ویندوز
-برنامهٔ **PowerShell** را در حالت **Administrator** (راست‌کلیک -> Run as Administrator) باز کنید و دستور زیر را بنویسید:
-```powershell
-winget install OpenJS.NodeJS.LTS # اگر Node.js از قبل نصب است، این خط را رد کنید.
-npx chatgpt-rtl
-```
+3. **ویندوز (Windows):**
+   PowerShell را با دسترسی Administrator باز کرده و اجرا کنید:
+   ```powershell
+   npx chatgpt-rtl
+   ```
+   نسخهٔ Microsoft Store در جای خودش قابل تغییر نیست؛ ابزار یک کپی در `%LOCALAPPDATA%\Programs\Codex-Patched` می‌سازد و میان‌بر **Codex (Patched)** را روی دسکتاپ می‌گذارد.
 
 > [!WARNING]
-> **به‌روزرسانی برنامه:** برای دریافت و نصب آپدیت‌های رسمی ChatGPT، ابتدا دستور `npx chatgpt-rtl --restore` را اجرا کنید، سپس نرم‌افزار را از داخل برنامه آپدیت کرده و مجدداً `npx chatgpt-rtl` را برای اعمال پچ بزنید. (به دلیل تغییر کدهای داخلی و الزام امنیتی امضای دیجیتال اپل، سیستم آپدیت Sparkle تا زمان بازگردانی امضای اصلی اجازهٔ آپدیت نمی‌دهد).
+> **به‌روزرسانی برنامه:** برای نصب آپدیت رسمی ChatGPT، اول `npx chatgpt-rtl --restore` را اجرا کنید، برنامه را آپدیت کنید و دوباره `npx chatgpt-rtl` را بزنید. در مک، سیستم آپدیت Sparkle تا بازگشت امضای اصلی اجازهٔ آپدیت نمی‌دهد.
 
-## بازگردانی به حالت اولیه (Uninstall)
+### گزینه‌های خط فرمان
 
-اگر زمانی خواستید ChatGPT را به حالتِ اولیه برگردانید، اپ را ببندید و دستور زیر را اجرا کنید:
+| دستور | توضیحات |
+| :--- | :--- |
+| `npx chatgpt-rtl` | **تشخیص و پچ خودکار** برنامهٔ ChatGPT نصب‌شده |
+| `npx chatgpt-rtl --asar "/path/to/app.asar"` | پچ برنامه در مسیر غیرمعمول |
+| `npx chatgpt-rtl --restore` | بازگردانی برنامه به نسخهٔ اصلی |
+
+نام قدیمی `npx codex-rtl` هم همچنان کار می‌کند.
+
+### بازگردانی به حالت اولیه (Uninstall)
+
+ChatGPT را ببندید و دستور زیر را اجرا کنید:
 
 ```bash
 npx chatgpt-rtl --restore
 ```
-*(در لینوکس با `sudo` اجرا کنید. کاربران ویندوز این دستور را در یک ترمینال ادمین اجرا کنند)*
+*(در لینوکس با `sudo` و در ویندوز در ترمینال Administrator اجرا کنید.)*
 
-## این ابزار چگونه کار می‌کند؟
+### پچ‌های RTL برای سایر دستیارها و ویرایشگرهای هوش مصنوعی
 
-1. محل نصب ChatGPT/Codex را پیدا می‌کند.
-2. backup نسخه‌بندی‌شده را بیرون از bundle اپ در `~/.codex-rtl/backups/` نگه می‌دارد.
-3. entry point واقعی Electron را از `package.json` می‌خواند.
-4. هنگام repack، metadata ماژول‌های native را حفظ می‌کند.
-5. در macOS، مقدار `ElectronAsarIntegrity` را با hash آرشیو جدید هماهنگ می‌کند.
-6. در macOS، فایل‌های لازم برای restore امضای رسمی را نگه می‌دارد، فقط bundle بیرونی را به‌صورت ad-hoc امضا و کل bundle را verify می‌کند. اپی که از قبل امضای خراب یا ad-hoc دارد باید پیش از patch دوباره نصب شود.
+فهرست ابزارها و پچ‌های جامعهٔ کاربری برای پشتیبانی از راست‌به‌چپ و تایپوگرافی در دستیارها و ابزارهای هوش مصنوعی:
 
-## مشارکت در توسعه
+| ابزار / برنامه | ریپازیتوری پچ | توسعه‌دهنده | توضیحات |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | [`antigravity-rtl`](https://github.com/mmnaderi/antigravity-rtl) | [@mmnaderi](https://github.com/mmnaderi) | پچ هوشمند RTL و تایپوگرافی برای Antigravity و Antigravity IDE |
+| **Claude** | [`claude-desktop-rtl`](https://github.com/mmnaderi/claude-desktop-rtl) | [@mmnaderi](https://github.com/mmnaderi) | پشتیبانی از راست‌چین و فونت فارسی در Claude Desktop |
+| **Comet** | [`comet-patch`](https://github.com/mmnaderi/comet-patch) | [@mmnaderi](https://github.com/mmnaderi) | بهینه‌سازی پرامپت‌ها و اصلاح تایپوگرافی Comet در مک |
+| **Cursor** | [`cursor-rtl`](https://github.com/mmnaderi/cursor-rtl) | [@mmnaderi](https://github.com/mmnaderi) | پچ هوشمند راست‌چین و فونت فارسی برای ویرایشگر Cursor AI |
+| **Hermes Agent** | [`hermes-persian-rtl`](https://github.com/mmnaderi/hermes-persian-rtl) | [@mmnaderi](https://github.com/mmnaderi) | افزونهٔ تایپوگرافی و RTL برای نسخه دسکتاپ Hermes Agent |
+| **OpenCode** | [`opencode-rtl`](https://github.com/SMhdAsadi/opencode-rtl) | [@SMhdAsadi](https://github.com/SMhdAsadi) | پچ هوشمند RTL برای برنامه دسکتاپ OpenCode |
+| **Qoder** | [`qoder-rtl`](https://github.com/Pezhm4n/qoder-rtl) | [@Pezhm4n](https://github.com/Pezhm4n) | پچ راست‌چین‌سازی محیط چت دسکتاپ Qoder |
+| **ZCode** | [`rtl-zcode`](https://github.com/Morteza-NW/rtl-zcode) | [@Morteza-NW](https://github.com/Morteza-NW) | پشتیبانی هوشمند از راست‌چین و فونت فارسی در برنامه دسکتاپ ZCode |
+| **Zed** | [`Zed-RTL`](https://github.com/AmirAliManzar/Zed-RTL) | [@AmirAliManzar](https://github.com/AmirAliManzar) | اصلاح رندر متن راست‌چین و حرکت نشانگر در ادیتور Zed |
 
-با کمال میل از نظرات، گزارشِ باگ‌ها و Pull Request های شما استقبال می‌شود.
+> اگر برای ابزار یا ادیتور هوش مصنوعی دیگری پچ راست‌چین ساخته‌اید، خوشحال می‌شویم با [ارسال Pull Request](https://github.com/mmnaderi/chatgpt-rtl/pulls) آن را به این لیست اضافه کنید!
+
+برای گزارش مشکل یا پیشنهاد تغییر، [Issue ثبت کنید](https://github.com/mmnaderi/chatgpt-rtl/issues) یا [Pull Request بفرستید](https://github.com/mmnaderi/chatgpt-rtl/pulls).
 
 </div>
 
@@ -201,7 +256,7 @@ npx chatgpt-rtl --restore
 
 # مُصحِّح ChatGPT الذكي لدعم الكتابة من اليمين إلى اليسار
 
-[English](#english) · [فارسی](#persian) · **العربية**
+[English](#chatgpt-smart-rtl-patcher) · [فارسی](#فارسی) · **العربية**
 
 مُصحِّح ذكي لدعم الكتابة من اليمين إلى اليسار (RTL) لتطبيق ChatGPT لسطح المكتب المدمج مع Codex، وكذلك نسخ Codex المستقلة القديمة؛ يجلب دعمًا متقنًا للعربية والفارسية والعبرية وغيرها من اللغات التي تُكتب من اليمين إلى اليسار.
 
@@ -274,5 +329,17 @@ npx chatgpt-rtl --restore
 ## المساهمة
 
 نرحّب بالمشكلات (Issues) وطلبات الدمج (Pull Requests). لنجعل ChatGPT متاحًا وجميلًا للجميع!
+
+</div>
+
+<a href="https://github.com/mmnaderi/chatgpt-rtl/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/contributors/mmnaderi/chatgpt-rtl.svg?names=true&amp;mode=dark" /><img alt="mmnaderi/chatgpt-rtl contributors" src="https://shieldcn.dev/contributors/mmnaderi/chatgpt-rtl.svg?names=true&amp;mode=light" /></picture></a>
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Built%20by-a%20human.svg?variant=secondary&amp;logo=%F0%9F%91%A8%E2%80%8D%F0%9F%92%BB&amp;size=xs&amp;mode=dark&amp;font=space-grotesk"><img alt="Built by a Human" src="https://shieldcn.dev/badge/Built%20by-a%20human.svg?variant=secondary&amp;logo=%F0%9F%91%A8%E2%80%8D%F0%9F%92%BB&amp;size=xs&amp;mode=light&amp;font=space-grotesk"></picture>
+&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/flag/ir.svg?variant=secondary&amp;label=Built+in&amp;size=xs&amp;mode=dark&amp;font=space-grotesk" /><img alt="Built in IRAN" src="https://shieldcn.dev/flag/ir.svg?variant=secondary&amp;label=Built+in&amp;size=xs&amp;mode=light&amp;font=space-grotesk" /></picture>
+&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Buy%20me%20a%20coffee.svg?variant=secondary&amp;logo=buymeacoffee&amp;size=xs&amp;mode=dark&amp;font=space-grotesk"><img alt="Buy me a coffee" src="https://shieldcn.dev/badge/Buy%20me%20a%20coffee.svg?variant=secondary&amp;logo=buymeacoffee&amp;size=xs&amp;mode=light&amp;font=space-grotesk"></picture>
 
 </div>
