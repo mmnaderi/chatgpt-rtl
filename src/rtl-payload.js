@@ -193,6 +193,7 @@
         // (replaceChild) -- never innerHTML -- to stay gentle on React, and flag
         // islands so we never re-wrap during streaming.
         var ISLAND_FLAG = 'data-rtl-island';
+        var COMPOSER_FLAG = 'data-rtl-composer';
 
         function isolateMath(root) {
             if (typeof document.createTreeWalker !== 'function') return;
@@ -340,7 +341,8 @@
         }
 
         function processInput() {
-            document.querySelectorAll(WRITING_SEL).forEach(function (input) {
+            var composerRules = [];
+            document.querySelectorAll(WRITING_SEL).forEach(function (input, idx) {
                 // The composer is the only rich-text input we direct. Never touch
                 // inputs that live in the app chrome (e.g. sidebar search).
                 if (input.closest(CHROME_SEL)) return;
@@ -351,10 +353,28 @@
                 } else {
                     input.style.direction = 'ltr'; input.style.textAlign = 'left';
                 }
-                // Attribute changes on the editor root are ignored by ProseMirror and
-                // not observed by Lexical, so this is as safe as the style writes above.
-                if (input.getAttribute('data-rtl-dir') !== (dir || 'ltr')) input.setAttribute('data-rtl-dir', dir || 'ltr');
+                // Composer lines use plaintext (first strong character), which turns a
+                // Persian line that opens with a Latin word into LTR. Give each RTL line
+                // an RTL base from a stylesheet: the editors own their child nodes, but
+                // ProseMirror ignores attribute changes on its root and Lexical does not
+                // observe attributes, so tagging the root is as safe as the style writes.
+                var key = String(idx);
+                if (input.getAttribute(COMPOSER_FLAG) !== key) input.setAttribute(COMPOSER_FLAG, key);
+                var lines = input.children;
+                for (var i = 0; i < lines.length; i++) {
+                    if (detectTextDir(lines[i].textContent) !== 'rtl') continue;
+                    var line = '[' + COMPOSER_FLAG + '="' + key + '"] > :nth-child(' + (i + 1) + ')';
+                    composerRules.push(line + ',' + line + ' [data-lexical-text="true"]');
+                }
             });
+            var css = composerRules.length ? composerRules.join(',') + '{direction:rtl!important;unicode-bidi:isolate!important;text-align:start!important}' : '';
+            var sheet = document.getElementById('codex-rtl-composer');
+            if (!sheet) {
+                sheet = document.createElement('style');
+                sheet.id = 'codex-rtl-composer';
+                document.head.appendChild(sheet);
+            }
+            if (sheet.textContent !== css) sheet.textContent = css;
         }
 
         function processAll() {
@@ -391,7 +411,8 @@
             // dir/direction, so on a [dir] element it would turn a Persian sentence
             // that opens with a Latin word ("API ...") back into LTR.
             var prose = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'span', 'div', '[role="presentation"]']
-                .map(function (t) { return C + t + ':not([dir])'; }).join(',');
+                // :where() keeps the specificity of the plain tag, so code rules below still win.
+                .map(function (t) { return C + t + ':where(:not([dir]))'; }).join(',');
             var codeSel = [C + 'pre', C + '.code-block__code', C + 'pre *', C + 'code *', C + 'pre span', C + 'code span', C + '[data-line] span'].join(',');
             s.textContent = [
                 prose + '{unicode-bidi:plaintext!important;text-align:start!important}',
@@ -401,9 +422,6 @@
                 C + '[dir="rtl"]{direction:rtl!important;unicode-bidi:isolate!important;text-align:start!important}',
                 // Composer input (rich-text editor, lives outside the thread scroller).
                 '[contenteditable="true"] p,[data-lexical-text="true"]{unicode-bidi:plaintext!important;text-align:start!important}',
-                // Same plaintext trap in the composer: once processInput has detected
-                // RTL, give its lines an RTL base instead of first-strong.
-                '[data-rtl-dir="rtl"] p,[data-rtl-dir="rtl"] [data-lexical-text="true"]{direction:rtl!important;unicode-bidi:isolate!important;text-align:start!important}',
                 '.rtl-widget-container,.rtl-widget-container *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important}',
                 codeSel + '{unicode-bidi:isolate!important;direction:ltr!important;text-align:left!important}',
                 C + 'code{unicode-bidi:isolate!important;direction:ltr!important}',
@@ -438,9 +456,11 @@
                 el.style.paddingLeft = '';
                 el.style.listStylePosition = '';
             });
-            document.querySelectorAll('[data-rtl-dir]').forEach(function (el) {
-                el.removeAttribute('data-rtl-dir');
+            document.querySelectorAll('[' + COMPOSER_FLAG + ']').forEach(function (el) {
+                el.removeAttribute(COMPOSER_FLAG);
             });
+            var composerSheet = document.getElementById('codex-rtl-composer');
+            if (composerSheet && composerSheet.parentNode) composerSheet.parentNode.removeChild(composerSheet);
             document.querySelectorAll('[' + ISLAND_FLAG + ']').forEach(function (span) {
                 if (span.parentNode) {
                     span.parentNode.replaceChild(document.createTextNode(span.textContent), span);

@@ -42,10 +42,10 @@ function run(config) {
                 <div dir="auto"><span>مرحبا كيف حالك اليوم يا صديقي</span></div>
                 <p>Hello world, this is a plain English paragraph.</p>
                 <div>النتيجة هي 2 + 3 = 5 تمام</div>
-                <pre><code>const x = 1 + 2;</code></pre>
+                <pre><code><span id="hl" class="hljs-keyword">const</span> x = 1 + 2;</code></pre>
                 <p id="latin-first">API رو صدا بزن و نتیجه رو ببین</p>
             </div>
-            <div id="composer" contenteditable="true"><p>اكتب رسالتك هنا</p></div>
+            <div id="composer" contenteditable="true"><p>اكتب رسالتك هنا</p><p id="c-en">Hello there, plain English.</p><p id="c-latin">API رو صدا بزن</p></div>
         </main>
     </body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true });
 
@@ -110,11 +110,24 @@ test('RTL paragraph that opens with a Latin word keeps its RTL base', () => {
     assert.notStrictEqual(window.getComputedStyle(p).unicodeBidi, 'plaintext');
 });
 
-test('composer lines get an RTL base once RTL text is detected', () => {
+test('composer gives each RTL line an RTL base and leaves English lines alone', () => {
     const { window } = run(DEFAULT);
-    const composer = window.document.getElementById('composer');
-    assert.strictEqual(composer.getAttribute('data-rtl-dir'), 'rtl');
-    assert.notStrictEqual(window.getComputedStyle(composer.querySelector('p')).unicodeBidi, 'plaintext');
+    const style = id => window.getComputedStyle(window.document.getElementById(id));
+    assert.strictEqual(style('c-latin').direction, 'rtl');
+    assert.notStrictEqual(style('c-latin').unicodeBidi, 'plaintext');
+    // plaintext lets the English line take its own LTR base, whatever the root direction.
+    assert.strictEqual(style('c-en').unicodeBidi, 'plaintext');
+});
+
+test('highlighted code span stays isolated LTR', () => {
+    const { window } = run(DEFAULT);
+    const span = window.getComputedStyle(window.document.getElementById('hl'));
+    assert.strictEqual(span.unicodeBidi, 'isolate');
+    assert.strictEqual(span.direction, 'ltr');
+    // jsdom does not weigh specificity, so also check the selector: a bare
+    // :not([dir]) would outrank the code rules in a real browser.
+    const css = window.document.getElementById('codex-rtl-baseline').textContent;
+    assert.ok(css.includes('span:where(:not([dir]))'), 'prose rule must keep tag specificity');
 });
 
 test('bare arithmetic is isolated as an LTR island', () => {
