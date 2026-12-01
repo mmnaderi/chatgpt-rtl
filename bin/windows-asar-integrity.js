@@ -14,7 +14,8 @@ export function updateWindowsAsarIntegrity(executableBytes, originalHash, patche
         const archive = records.find(record =>
             record.file.replaceAll('\\', '/').toLowerCase() === 'resources/app.asar'
         );
-        if (archive?.alg !== 'SHA256' || archive.value !== originalHash) {
+        // Electron documents the algorithm as "sha256"; older builds write "SHA256".
+        if (archive?.alg?.toUpperCase() !== 'SHA256' || archive.value !== originalHash) {
             throw new Error('Windows executable ASAR integrity does not match the original archive.');
         }
         archive.value = patchedHash;
