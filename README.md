@@ -28,13 +28,13 @@ ChatGPT Smart RTL adds Right-to-Left (RTL) support and typography controls to th
 
 ## Features
 
-- **Natural text direction:** Each paragraph, list item and table aligns to its own language, even while a reply is streaming. Use **Force RTL** when you want everything right-aligned.
+- **Natural text direction:** Choose **Smart detection** to align each paragraph, list item and table to its language, even while a reply is streaming; choose **Force RTL** when you want everything right-aligned.
 - **Code & math stay LTR:** Code blocks, bare arithmetic (`2 + 3 = 5`) and LaTeX (`$x^2$`) stay left-to-right inside RTL text.
 - **RTL tables:** Persian, Arabic and Hebrew tables read right-to-left, and each cell keeps its own direction.
 - **Conversation only:** RTL applies to the chat and the composer. The sidebar, menus and toolbars keep the app's native LTR.
-- **Typography your way:** Choose separate fonts for Persian/Arabic, English and code, and set the line height with a slider. Vazirmatn is embedded offline.
+- **Typography your way:** Pick a Default, macOS-readable or Coding font preset, then fine-tune Persian/Arabic, English and code fonts. Text size and line height have separate sliders. Vazirmatn is embedded offline.
 - **Persian keyboard fix:** `Shift + 2` types `@` instead of `٬`.
-- **Quick controls:** A floating settings panel in the bottom corner that follows the app's light or dark theme.
+- **Quick controls:** A floating settings panel in the bottom corner with an RTL switch, live app/patch status and light/dark theme support.
 
 Settings are saved in `~/.chatgpt-rtl.json` and restored when you reopen the app.
 
@@ -172,13 +172,13 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
 
 ### امکانات
 
-- **جهت‌دهی خودکار متن:** هر پاراگراف، آیتم لیست و جدول بر اساس زبان خودش راست‌چین یا چپ‌چین می‌شود، حتی وقتی پاسخ در حال نوشته‌شدن است. با **Force RTL** همه‌چیز راست‌چین می‌شود.
+- **جهت‌دهی متن:** در حالت **Smart detection** هر پاراگراف، آیتم لیست و جدول بر اساس زبان خودش راست‌چین یا چپ‌چین می‌شود، حتی وقتی پاسخ در حال نوشته‌شدن است. با **Force RTL** همه‌چیز راست‌چین می‌شود.
 - **کد و فرمول چپ‌چین می‌مانند:** بلوک‌های کد، محاسبه‌ها (`2 + 3 = 5`) و فرمول‌های LaTeX داخل متن فارسی چپ‌به‌راست می‌مانند.
 - **جدول راست‌به‌چپ:** جدول‌های فارسی از راست خوانده می‌شوند و هر خانه جهت خودش را نگه می‌دارد.
 - **فقط داخل گفتگو:** راست‌چین فقط روی چت و کادر نوشتن اعمال می‌شود؛ نوار کناری، منوها و نوار ابزار چپ‌چین می‌مانند.
-- **تایپوگرافی دلخواه:** فونت جدا برای فارسی/عربی، انگلیسی و کد، و تنظیم فاصلهٔ خطوط. فونت **وزیرمتن (Vazirmatn Variable)** بدون نیاز به اینترنت داخل ابزار است.
+- **تایپوگرافی دلخواه:** preset آمادهٔ پیش‌فرض، خوانای macOS یا برنامه‌نویسی، فونت جدا برای فارسی/عربی، انگلیسی و کد، و تنظیم مستقل اندازهٔ متن و فاصلهٔ خطوط. فونت **وزیرمتن (Vazirmatn Variable)** بدون نیاز به اینترنت داخل ابزار است.
 - **رفع مشکل کیبورد فارسی:** `Shift + 2` به جای «٬» علامت `@` تایپ می‌کند.
-- **دسترسی سریع:** پنل تنظیمات شناور در گوشهٔ پایین صفحه که با تم روشن یا تیرهٔ برنامه هماهنگ است.
+- **دسترسی سریع:** پنل شناور با کلید روشن/خاموش RTL، وضعیت زندهٔ نسخهٔ برنامه و patch، و هماهنگی با تم روشن یا تیره.
 
 تنظیمات در `~/.chatgpt-rtl.json` ذخیره می‌شوند.
 
