@@ -26,12 +26,27 @@
         var rtlConfig = __RTL_CONFIG__;
 
         var rtlEnabled = rtlConfig.isRTL !== false;
-        var forceRTL = rtlConfig.forceRTL === true;
+        // `directionMode` makes the existing smart detection / force-RTL choice
+        // explicit in the UI. Keep `forceRTL` for backward-compatible configs.
+        var directionMode = rtlConfig.directionMode === 'force' || rtlConfig.forceRTL === true ? 'force' : 'smart';
+        var forceRTL = directionMode === 'force';
         var fixAtSign = rtlConfig.fixAtSign !== false;
-        var savedFaFont = rtlConfig.faFont || '';
-        var savedEnFont = rtlConfig.enFont || '';
-        var savedCodeFont = rtlConfig.codeFont || '';
-        var savedLH = rtlConfig.lh || '1.6';
+        var runtimeInfo = rtlConfig.runtime && typeof rtlConfig.runtime === 'object' ? rtlConfig.runtime : {};
+
+        function safeFontName(value) {
+            return String(value || '').replace(/[\\'"<>\r\n]/g, '').trim().slice(0, 80);
+        }
+
+        function rangeValue(value, fallback, min, max) {
+            var numeric = Number(value);
+            return Number.isFinite(numeric) && numeric >= min && numeric <= max ? String(numeric) : fallback;
+        }
+
+        var savedFaFont = safeFontName(rtlConfig.faFont);
+        var savedEnFont = safeFontName(rtlConfig.enFont);
+        var savedCodeFont = safeFontName(rtlConfig.codeFont);
+        var savedLH = rangeValue(rtlConfig.lh, '1.6', 1.2, 2.5);
+        var savedTextSize = rangeValue(rtlConfig.textSize, '16', 13, 22);
 
         // Codex composes its chat input with Lexical. Never mutate DOM a live
         // editor owns: it reverts foreign mutations inside its subtree, which
@@ -759,7 +774,8 @@
                 C + 'pre,' + C + 'code,' + C + 'pre *,' + C + 'code *,' + C + '[data-line] span{font-family:' + codeFontStr + '!important;}',
                 // Codex terminals are rendered outside the conversation scope.
                 '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}',
-                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}'
+                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}',
+                CONVERSATION_SEL + ',' + COMPOSER + '{font-size:' + savedTextSize + 'px!important;}'
             ].join('\n');
 
             if (!rtlStyle.parentNode) document.head.appendChild(rtlStyle);
@@ -865,12 +881,14 @@
         function saveConfig() {
             console.log('SAVE_RTL_CONFIG|' + JSON.stringify({
                 isRTL: rtlEnabled,
+                directionMode: directionMode,
                 forceRTL: forceRTL,
                 fixAtSign: fixAtSign,
                 faFont: savedFaFont,
                 enFont: savedEnFont,
                 codeFont: savedCodeFont,
-                lh: savedLH
+                lh: savedLH,
+                textSize: savedTextSize
             }));
         }
 
@@ -894,7 +912,7 @@
                 '.rtl-widget-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:9999px;background-color:var(--scrollbar-thumb,#555);color:#fff;cursor:pointer;opacity:0.8;transition:all 0.3s ease-in-out;}',
                 '.rtl-widget-trigger:hover{transform:scale(1.1);opacity:1;}',
                 '.rtl-widget-container:hover .rtl-widget-trigger{opacity:0;transform:scale(0.5);pointer-events:none;}',
-                '.rtl-widget-panel{position:absolute;bottom:0;right:0;width:270px;transform:scale(0);transform-origin:bottom right;opacity:0;pointer-events:none;transition:all 0.3s ease-in-out;}',
+                '.rtl-widget-panel{position:absolute;bottom:0;right:0;width:270px;max-height:80vh;overflow-y:auto;transform:scale(0);transform-origin:bottom right;opacity:0;pointer-events:none;transition:all 0.3s ease-in-out;}',
                 '.rtl-widget-container:hover .rtl-widget-panel{transform:scale(1);opacity:1;pointer-events:auto;}',
                 '.rtl-tooltip{visibility:hidden;opacity:0;transition:opacity 0.15s ease-in-out;pointer-events:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;width:200px;padding:8px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);z-index:999999!important;white-space:normal;text-align:center;background-color:light-dark(#ffffff,#202123)!important;border:1px solid light-dark(#e5e7eb,#4d4d4d)!important;color:var(--color-token-foreground,#fff)!important;font-size:11px;line-height:1.4;}',
                 '.rtl-tooltip::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border-width:5px;border-style:solid;border-color:light-dark(#e5e7eb,#4d4d4d) transparent transparent transparent!important;}',
@@ -905,6 +923,20 @@
                 '.rtl-github-link:hover{opacity:1;color:#ffd700!important;}'
             ].join('');
             document.head.appendChild(widgetStyle);
+        }
+
+        var FONT_PRESETS = {
+            default: { fa: '', en: '', code: '' },
+            macos: { fa: '', en: 'Helvetica Neue', code: 'Menlo' },
+            coding: { fa: '', en: '', code: 'Menlo' }
+        };
+
+        function currentFontPreset() {
+            for (var key in FONT_PRESETS) {
+                var preset = FONT_PRESETS[key];
+                if (savedFaFont === preset.fa && savedEnFont === preset.en && savedCodeFont === preset.code) return key;
+            }
+            return 'custom';
         }
 
         var widgetWrapper = document.createElement('div');
@@ -924,26 +956,31 @@
 
                     <div class="flex items-center justify-between gap-4 px-1" style="display: flex; justify-content: space-between; align-items: center;">
                       <span id="rtl-toggle-label" class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">${rtlEnabled ? 'Enabled' : 'Disabled'}</span>
-                      <button id="rtl-toggle-btn" type="button" style="background-color: ${rtlEnabled ? 'var(--color-token-charts-blue, #339cff)' : '#555'}; border: none; cursor: pointer; height: 24px; width: 44px; border-radius: 9999px; position: relative;">
+                      <button id="rtl-toggle-btn" type="button" role="switch" aria-checked="${rtlEnabled ? 'true' : 'false'}" aria-label="Toggle RTL" style="background-color: ${rtlEnabled ? 'var(--color-token-charts-blue, #339cff)' : '#555'}; border: none; cursor: pointer; height: 24px; width: 44px; border-radius: 9999px; position: relative;">
                         <span id="rtl-toggle-knob" style="margin-left: 4px; transform: ${rtlEnabled ? 'translateX(20px)' : 'translateX(0)'}; transition: transform 0.2s; height: 16px; width: 16px; border-radius: 9999px; background: #fff; display: block;"></span>
                       </button>
                     </div>
 
                     <div id="rtl-settings-wrapper" style="position: relative; z-index: 10; opacity: ${rtlEnabled ? '1' : '0.4'}; pointer-events: ${rtlEnabled ? 'auto' : 'none'}; display: flex; flex-direction: column; gap: 8px; transition: opacity 0.3s;">
-                        <div class="flex items-center justify-between gap-2 px-1 mt-1" style="display: flex; justify-content: space-between; align-items: center;">
-                          <div style="display: flex; align-items: center; gap: 4px;">
-                            <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Force RTL</span>
-                            <div class="rtl-info-icon" style="color: var(--color-token-foreground); cursor: pointer; margin-left: 2px;">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 -960 960 960" fill="currentColor"><path d="M450-290h60V-520H450v230Zm52.92-307.75q9.38-9.29 9.38-23.02t-9.29-23.02T480-653.07t-23.02,9.29t-9.29,23.02t9.38,23.02T480-588.46t22.92-9.29ZM480.07-100q-78.84,0-148.2-29.92T211.18-211.13T129.93-331.76T100-479.93t29.92-148.2t81.21-120.68t120.63-81.25T479.93-860t148.2,29.92t120.68,81.21t81.25,120.63T860-480.07t-29.92,148.2T748.87-211.18T628.24-129.93T480.07-100ZM480-160q134,0 227-93t93-227T707-707T480-800T253-707T160-480t93,227t227,93Zm0-320Z"></path></svg>
-                              <div class="rtl-tooltip">Forces RTL layout on all elements, even if the text starts with English characters.</div>
-                            </div>
-                          </div>
-                          <button id="rtl-force-btn" type="button" style="background-color: ${forceRTL ? 'var(--color-token-charts-blue, #339cff)' : '#555'}; border: none; cursor: pointer; height: 24px; width: 44px; border-radius: 9999px; position: relative;">
-                            <span id="rtl-force-knob" style="margin-left: 4px; transform: ${forceRTL ? 'translateX(20px)' : 'translateX(0)'}; transition: transform 0.2s; height: 16px; width: 16px; border-radius: 9999px; background: #fff; display: block;"></span>
-                          </button>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                          <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Text direction</span>
+                          <select id="rtl-direction-mode" aria-label="Text direction mode" class="h-7 rounded-lg border border-token-border bg-token-input-background px-2 text-xs text-token-text-primary shadow-sm outline-none" style="max-width: 145px; cursor: pointer;">
+                            <option value="smart" ${directionMode === 'smart' ? 'selected' : ''}>Smart detection</option>
+                            <option value="force" ${directionMode === 'force' ? 'selected' : ''}>Force RTL</option>
+                          </select>
                         </div>
 
                         <div class="h-px bg-token-border-default w-full"></div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                          <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Font preset</span>
+                          <select id="rtl-font-preset" aria-label="Font preset" class="h-7 rounded-lg border border-token-border bg-token-input-background px-2 text-xs text-token-text-primary shadow-sm outline-none" style="max-width: 145px; cursor: pointer;">
+                            <option value="default" ${currentFontPreset() === 'default' ? 'selected' : ''}>Default (Vazirmatn)</option>
+                            <option value="macos" ${currentFontPreset() === 'macos' ? 'selected' : ''}>macOS readable</option>
+                            <option value="coding" ${currentFontPreset() === 'coding' ? 'selected' : ''}>Coding (Menlo)</option>
+                            <option value="custom" ${currentFontPreset() === 'custom' ? 'selected' : ''}>Custom</option>
+                          </select>
+                        </div>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                           <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">FA/AR Font</span>
@@ -968,6 +1005,14 @@
                           </div>
                         </div>
 
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px;">
+                          <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Text Size <span id="rtl-size-value">${savedTextSize}px</span></span>
+                          <div style="display: flex; align-items: center; gap: 8px;">
+                            <input id="rtl-size-input" type="range" min="13" max="22" step="1" value="${savedTextSize}" aria-label="Text size" style="width: 80px; cursor: pointer; accent-color: var(--color-token-charts-blue, #339cff);">
+                            <button id="rtl-size-reset" type="button" class="text-token-text-primary opacity-50 hover:opacity-100 transition-opacity cursor-pointer text-sm" style="background: none; border: none; padding: 0;">↺</button>
+                          </div>
+                        </div>
+
                         <div class="h-px bg-token-border-default w-full"></div>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -985,6 +1030,8 @@
 
                         <div class="h-px bg-token-border-default w-full"></div>
 
+                        <div id="rtl-status" role="status" style="font-size: 10px; line-height: 1.45; color: var(--color-token-text-secondary, #a0a0a0); text-align: center;"></div>
+
                         <a href="https://github.com/mmnaderi/chatgpt-rtl" target="_blank" class="rtl-github-link">
                           <svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg>
                           Star on GitHub
@@ -1000,8 +1047,8 @@
         var _wToggleKnob = document.getElementById('rtl-toggle-knob');
         var _wToggleLabel = document.getElementById('rtl-toggle-label');
         var _wSettingsWrapper = document.getElementById('rtl-settings-wrapper');
-        var _wForceBtn = document.getElementById('rtl-force-btn');
-        var _wForceKnob = document.getElementById('rtl-force-knob');
+        var _wDirectionMode = document.getElementById('rtl-direction-mode');
+        var _wFontPreset = document.getElementById('rtl-font-preset');
         var _wAtBtn = document.getElementById('rtl-at-btn');
         var _wAtKnob = document.getElementById('rtl-at-knob');
         var _wFaFontInput = document.getElementById('rtl-fafont-input');
@@ -1009,6 +1056,20 @@
         var _wCodeFontInput = document.getElementById('rtl-codefont-input');
         var _wLhInput = document.getElementById('rtl-lh-input');
         var _wLhResetBtn = document.getElementById('rtl-lh-reset');
+        var _wSizeInput = document.getElementById('rtl-size-input');
+        var _wSizeValue = document.getElementById('rtl-size-value');
+        var _wSizeResetBtn = document.getElementById('rtl-size-reset');
+        var _wStatus = document.getElementById('rtl-status');
+
+        function updateWidgetStatus() {
+            var app = runtimeInfo.appVersion ? 'ChatGPT ' + runtimeInfo.appVersion : 'ChatGPT version unknown';
+            var patch = runtimeInfo.patchVersion ? 'Patch ' + runtimeInfo.patchVersion : 'Patch version unknown';
+            _wStatus.textContent = app + ' · ' + patch + ' · RTL ' + (rtlEnabled ? 'on' : 'off') + ' · ' + (directionMode === 'smart' ? 'smart detection' : 'forced RTL');
+        }
+
+        function refreshFontPreset() {
+            _wFontPreset.value = currentFontPreset();
+        }
 
         _wToggleBtn.addEventListener('click', function () {
             rtlEnabled = !rtlEnabled;
@@ -1018,15 +1079,18 @@
             _wSettingsWrapper.style.pointerEvents = rtlEnabled ? 'auto' : 'none';
             _wToggleKnob.style.transform = rtlEnabled ? 'translateX(20px)' : 'translateX(0)';
             _wToggleBtn.style.backgroundColor = rtlEnabled ? 'var(--color-token-charts-blue, #339cff)' : '#555';
+            _wToggleBtn.setAttribute('aria-checked', rtlEnabled ? 'true' : 'false');
+            updateWidgetStatus();
             if (rtlEnabled) startEngine(); else stopEngine();
         });
 
-        _wForceBtn.addEventListener('click', function () {
-            forceRTL = !forceRTL;
+        _wDirectionMode.addEventListener('change', function () {
+            directionMode = _wDirectionMode.value === 'force' ? 'force' : 'smart';
+            forceRTL = directionMode === 'force';
             saveConfig();
-            _wForceKnob.style.transform = forceRTL ? 'translateX(20px)' : 'translateX(0)';
-            _wForceBtn.style.backgroundColor = forceRTL ? 'var(--color-token-charts-blue, #339cff)' : '#555';
             updateDynamicCSS();
+            processAll();
+            updateWidgetStatus();
         });
 
         _wAtBtn.addEventListener('click', function () {
@@ -1037,19 +1101,38 @@
         });
 
         _wFaFontInput.addEventListener('input', function () {
-            savedFaFont = _wFaFontInput.value.trim();
+            savedFaFont = safeFontName(_wFaFontInput.value);
+            _wFaFontInput.value = savedFaFont;
             saveConfig();
             updateDynamicCSS();
+            refreshFontPreset();
         });
 
         _wEnFontInput.addEventListener('input', function () {
-            savedEnFont = _wEnFontInput.value.trim();
+            savedEnFont = safeFontName(_wEnFontInput.value);
+            _wEnFontInput.value = savedEnFont;
             saveConfig();
             updateDynamicCSS();
+            refreshFontPreset();
         });
 
         _wCodeFontInput.addEventListener('input', function () {
-            savedCodeFont = _wCodeFontInput.value.trim();
+            savedCodeFont = safeFontName(_wCodeFontInput.value);
+            _wCodeFontInput.value = savedCodeFont;
+            saveConfig();
+            updateDynamicCSS();
+            refreshFontPreset();
+        });
+
+        _wFontPreset.addEventListener('change', function () {
+            var preset = FONT_PRESETS[_wFontPreset.value];
+            if (!preset) return;
+            savedFaFont = preset.fa;
+            savedEnFont = preset.en;
+            savedCodeFont = preset.code;
+            _wFaFontInput.value = savedFaFont;
+            _wEnFontInput.value = savedEnFont;
+            _wCodeFontInput.value = savedCodeFont;
             saveConfig();
             updateDynamicCSS();
         });
@@ -1059,6 +1142,23 @@
             saveConfig();
             updateDynamicCSS();
         });
+
+        _wSizeInput.addEventListener('input', function () {
+            savedTextSize = _wSizeInput.value;
+            _wSizeValue.textContent = savedTextSize + 'px';
+            saveConfig();
+            updateDynamicCSS();
+        });
+
+        _wSizeResetBtn.addEventListener('click', function () {
+            _wSizeInput.value = '16';
+            savedTextSize = '16';
+            _wSizeValue.textContent = '16px';
+            saveConfig();
+            updateDynamicCSS();
+        });
+
+        updateWidgetStatus();
 
         _wLhResetBtn.addEventListener('click', function () {
             _wLhInput.value = '1.6';

@@ -66,7 +66,11 @@ function run(config) {
     return { window, errors, threw };
 }
 
-const DEFAULT = { faFont: '', enFont: '', codeFont: '', lh: '1.6', isRTL: true, forceRTL: false, fixAtSign: true };
+const DEFAULT = {
+    faFont: '', enFont: '', codeFont: '', lh: '1.6', textSize: '16',
+    isRTL: true, directionMode: 'smart', forceRTL: false, fixAtSign: true,
+    runtime: { patchVersion: '1.7.1-test', appVersion: '26.1201.41126', appBuild: '33981' }
+};
 
 test('payload executes without throwing or logging an error', () => {
     const { errors, threw } = run(DEFAULT);
@@ -79,6 +83,52 @@ test('settings widget and stylesheets mount', () => {
     assert.ok(window.document.querySelector('.rtl-widget-container'), 'widget missing');
     assert.ok(window.document.getElementById('codex-rtl-baseline'), 'baseline stylesheet missing');
     assert.ok(window.document.getElementById('codex-rtl-style'), 'dynamic stylesheet missing');
+});
+
+test('widget exposes the RTL toggle, direction mode, font presets, size, and runtime status', () => {
+    const { window } = run(DEFAULT);
+    const doc = window.document;
+    assert.equal(doc.getElementById('rtl-toggle-btn').getAttribute('role'), 'switch');
+    assert.equal(doc.getElementById('rtl-direction-mode').value, 'smart');
+    assert.equal(doc.getElementById('rtl-font-preset').value, 'default');
+    assert.equal(doc.getElementById('rtl-size-input').value, '16');
+    assert.match(doc.getElementById('rtl-status').textContent, /ChatGPT 26\.1201\.41126/);
+    assert.match(doc.getElementById('rtl-status').textContent, /Patch 1\.7\.1-test/);
+});
+
+test('widget controls update RTL state, presets, text size, and direction mode', () => {
+    const { window } = run(DEFAULT);
+    const doc = window.document;
+    const change = () => new window.Event('change', { bubbles: true });
+    const input = () => new window.Event('input', { bubbles: true });
+    const originalLog = console.log;
+    console.log = () => {};
+
+    try {
+        const preset = doc.getElementById('rtl-font-preset');
+        preset.value = 'coding';
+        preset.dispatchEvent(change());
+        assert.equal(doc.getElementById('rtl-codefont-input').value, 'Menlo');
+        assert.match(doc.getElementById('codex-rtl-style').textContent, /Menlo/);
+
+        const size = doc.getElementById('rtl-size-input');
+        size.value = '20';
+        size.dispatchEvent(input());
+        assert.equal(doc.getElementById('rtl-size-value').textContent, '20px');
+        assert.match(doc.getElementById('codex-rtl-style').textContent, /font-size:20px!important/);
+
+        const mode = doc.getElementById('rtl-direction-mode');
+        mode.value = 'force';
+        mode.dispatchEvent(change());
+        assert.match(doc.getElementById('codex-rtl-style').textContent, /direction:rtl!important/);
+        assert.match(doc.getElementById('rtl-status').textContent, /forced RTL/);
+
+        doc.getElementById('rtl-toggle-btn').dispatchEvent(new window.Event('click', { bubbles: true }));
+        assert.equal(doc.getElementById('rtl-toggle-btn').getAttribute('aria-checked'), 'false');
+        assert.equal(doc.getElementById('codex-rtl-baseline'), null);
+    } finally {
+        console.log = originalLog;
+    }
 });
 
 test('settings widget stays above desktop-shell stacking contexts', () => {

@@ -656,7 +656,10 @@ try {
                 let payload = fs.readFileSync(payloadPath, 'utf8');
                 
                 // Read config
-                let rtlConfig = { faFont: '', enFont: '', codeFont: '', lh: '1.6', isRTL: true, forceRTL: false, fixAtSign: true };
+                let rtlConfig = {
+                    faFont: '', enFont: '', codeFont: '', lh: '1.6', textSize: '16',
+                    isRTL: true, directionMode: 'smart', forceRTL: false, fixAtSign: true
+                };
                 try {
                     const primaryConfig = path.join(require('os').homedir(), '.chatgpt-rtl.json');
                     const legacyConfig = path.join(require('os').homedir(), '.codex-rtl.json');
@@ -666,6 +669,14 @@ try {
                         rtlConfig = { ...rtlConfig, ...cfg };
                     }
                 } catch (e) {}
+
+                // Runtime metadata is display-only: it is never written back to
+                // the user's settings file by the renderer.
+                rtlConfig.runtime = {
+                    patchVersion: ${JSON.stringify(pkg.version)},
+                    appVersion: ${JSON.stringify(String(manifest.version || 'unknown'))},
+                    appBuild: ${JSON.stringify(String(manifest.codexBuildNumber || 'unknown'))}
+                };
 
                 // Replace placeholders in payload
                 payload = payload.replace('__FONT_BASE64__', fontBase64);
