@@ -108,7 +108,7 @@ npx chatgpt-rtl --restore
 1. **Detection:** Finds the current ChatGPT app, or an older Codex install, and reads the real Electron entry point from `package.json`.
 2. **Safe backup:** Stores a versioned backup outside the app bundle, in `~/.codex-rtl/backups/`.
 3. **Smart injection:** Injects the RTL engine and repacks `app.asar`, keeping the native `app.asar.unpacked` files as they are.
-4. **Integrity:** Updates Electron's ASAR integrity hash to match the new archive.
+4. **Integrity:** Updates the patched archive's Electron ASAR integrity hash and preserves every other integrity entry (such as `webview.asar`) when refreshing the macOS framework digest.
 5. **macOS signing:** Keeps the official bundle files needed for restore, re-signs only the outer app ad-hoc and verifies the whole bundle. An app that is already broken or ad-hoc signed must be reinstalled before patching.
 6. **Offline font:** Embeds the Vazirmatn Variable font.
 

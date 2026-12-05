@@ -25,9 +25,9 @@ import {
     ensureMacBundleBackup,
     findMacFramework,
     getMacAppBundlePath,
-    patchMacFrameworkIntegrity,
     restoreMacBundleBackup,
-    signMacAppBundle
+    signMacAppBundle,
+    updateMacAsarIntegrity
 } from './macos-signing.js';
 import { updateWindowsAsarIntegrity } from './windows-asar-integrity.js';
 import { buildShortcutInvocation } from './windows-shortcut.cjs';
@@ -301,38 +301,11 @@ function setMacAsarIntegrity(asarPath, archiveWithExpectedHeader = asarPath) {
     const infoPlist = getMacInfoPlistPath(asarPath);
     if (!infoPlist) return false;
 
-    try {
-        const algorithm = execFileSync(
-            '/usr/libexec/PlistBuddy',
-            ['-c', 'Print :ElectronAsarIntegrity:Resources/app.asar:algorithm', infoPlist],
-            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-        ).trim();
-        if (algorithm.toUpperCase() !== 'SHA256') {
-            throw new Error(`Unsupported Electron ASAR integrity algorithm: ${algorithm}`);
-        }
-    } catch (error) {
-        if (error.message?.startsWith('Unsupported Electron')) throw error;
-        return false;
-    }
-
     const headerHash = computeAsarHeaderHash(archiveWithExpectedHeader);
-    execFileSync(
-        '/usr/libexec/PlistBuddy',
-        ['-c', `Set :ElectronAsarIntegrity:Resources/app.asar:hash ${headerHash}`, infoPlist],
-        { stdio: 'ignore' }
-    );
-
     const appBundle = getMacAppBundlePath(asarPath);
-    if (appBundle) {
-        patchMacFrameworkIntegrity(appBundle, {
-            'Resources/app.asar': {
-                algorithm: 'SHA256',
-                hash: headerHash
-            }
-        });
-    }
-
-    return true;
+    return appBundle
+        ? updateMacAsarIntegrity(appBundle, infoPlist, 'Resources/app.asar', headerHash)
+        : false;
 }
 
 function moveFileIntoPlace(source, destination) {

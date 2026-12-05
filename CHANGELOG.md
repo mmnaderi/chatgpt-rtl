@@ -2,6 +2,12 @@
 
 All notable changes to Codex Smart RTL are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **macOS ChatGPT 26.1201+ Support**: Preserve all `ElectronAsarIntegrity` entries when refreshing the framework-level integrity digest. Newer builds include `Resources/webview.asar` alongside `Resources/app.asar`; omitting it causes Electron to reject the patched app at launch.
+
 ## [1.6.5] - 2026-09-26
 
 ### Fixed
