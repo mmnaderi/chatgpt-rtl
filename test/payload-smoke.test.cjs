@@ -81,8 +81,38 @@ test('payload executes without throwing or logging an error', () => {
 test('settings widget and stylesheets mount', () => {
     const { window } = run(DEFAULT);
     assert.ok(window.document.querySelector('.rtl-widget-container'), 'widget missing');
+    assert.equal(window.document.getElementById('rtl-widget-trigger').tagName, 'BUTTON');
     assert.ok(window.document.getElementById('codex-rtl-baseline'), 'baseline stylesheet missing');
     assert.ok(window.document.getElementById('codex-rtl-style'), 'dynamic stylesheet missing');
+});
+
+test('settings panel opens on click, uses purple trigger, and closes with its close button or Escape', () => {
+    const { window } = run(DEFAULT);
+    const doc = window.document;
+    const wrapper = doc.querySelector('.rtl-widget-container');
+    const trigger = doc.getElementById('rtl-widget-trigger');
+    const panel = doc.getElementById('rtl-widget-panel');
+    const close = doc.getElementById('rtl-widget-close');
+    const css = doc.getElementById('rtl-widget-style').textContent;
+
+    assert.ok(css.includes('background-color:#7c3aed'), 'trigger must use the purple brand color');
+    assert.ok(!css.includes('.rtl-widget-container:hover .rtl-widget-panel'), 'hover must not open the panel');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(panel.getAttribute('aria-hidden'), 'true');
+
+    trigger.dispatchEvent(new window.Event('click', { bubbles: true }));
+    assert.ok(wrapper.classList.contains('rtl-widget-open'));
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+    assert.equal(panel.getAttribute('aria-hidden'), 'false');
+    assert.equal(panel.hasAttribute('inert'), false);
+
+    close.dispatchEvent(new window.Event('click', { bubbles: true }));
+    assert.equal(wrapper.classList.contains('rtl-widget-open'), false);
+    assert.equal(panel.getAttribute('aria-hidden'), 'true');
+
+    trigger.dispatchEvent(new window.Event('click', { bubbles: true }));
+    doc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(wrapper.classList.contains('rtl-widget-open'), false);
 });
 
 test('widget exposes the RTL toggle, direction mode, font presets, size, and runtime status', () => {

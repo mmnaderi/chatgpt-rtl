@@ -13,11 +13,13 @@ if (!document.getElementById('rtl-widget-style')) {
         // ChatGPT's desktop shell can introduce high stacking contexts. Keep this
         // app-owned control above them so a successful renderer injection is visible.
         '.rtl-widget-container{position:fixed!important;bottom:16px!important;right:16px!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;direction:ltr;font-family:inherit;}',
-        '.rtl-widget-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:9999px;background-color:var(--scrollbar-thumb,#555);color:#fff;cursor:pointer;opacity:0.8;transition:all 0.3s ease-in-out;}',
-        '.rtl-widget-trigger:hover{transform:scale(1.1);opacity:1;}',
-        '.rtl-widget-container:hover .rtl-widget-trigger{opacity:0;transform:scale(0.5);pointer-events:none;}',
-        '.rtl-widget-panel{position:absolute;bottom:0;right:0;width:270px;max-height:80vh;overflow-y:auto;transform:scale(0);transform-origin:bottom right;opacity:0;pointer-events:none;transition:all 0.3s ease-in-out;}',
-        '.rtl-widget-container:hover .rtl-widget-panel{transform:scale(1);opacity:1;pointer-events:auto;}',
+        '.rtl-widget-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9999px;background-color:#7c3aed;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(109,40,217,.38);transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease;}',
+        '.rtl-widget-trigger:hover{transform:scale(1.08);background-color:#6d28d9;box-shadow:0 6px 18px rgba(109,40,217,.5);}',
+        '.rtl-widget-trigger:focus-visible,.rtl-widget-close:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px;}',
+        '.rtl-widget-panel{position:absolute;bottom:0;right:0;width:270px;max-height:80vh;overflow-y:auto;transform:scale(.92);transform-origin:bottom right;opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease;}',
+        '.rtl-widget-container.rtl-widget-open .rtl-widget-panel{transform:scale(1);opacity:1;pointer-events:auto;}',
+        '.rtl-widget-close{position:absolute;top:8px;right:9px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9999px;background:transparent;color:var(--color-token-text-secondary,#a0a0a0);cursor:pointer;font-size:20px;line-height:1;transition:background-color .15s ease,color .15s ease;}',
+        '.rtl-widget-close:hover{background:rgba(124,58,237,.14);color:#7c3aed;}',
         '.rtl-tooltip{visibility:hidden;opacity:0;transition:opacity 0.15s ease-in-out;pointer-events:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;width:200px;padding:8px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);z-index:999999!important;white-space:normal;text-align:center;background-color:light-dark(#ffffff,#202123)!important;border:1px solid light-dark(#e5e7eb,#4d4d4d)!important;color:var(--color-token-foreground,#fff)!important;font-size:11px;line-height:1.4;}',
         '.rtl-tooltip::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border-width:5px;border-style:solid;border-color:light-dark(#e5e7eb,#4d4d4d) transparent transparent transparent!important;}',
         '.rtl-info-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;z-index:50;opacity:0.5;transition:opacity 0.15s ease-in-out;}',
@@ -46,16 +48,17 @@ function currentFontPreset() {
 var widgetWrapper = document.createElement('div');
 widgetWrapper.className = 'rtl-widget-container';
 widgetWrapper.innerHTML = `
-      <div class="rtl-widget-trigger">
+      <button id="rtl-widget-trigger" class="rtl-widget-trigger" type="button" aria-label="Open RTL settings" aria-expanded="false" aria-controls="rtl-widget-panel" title="Open RTL settings">
         <svg height="20" width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-      </div>
+      </button>
 
-      <div class="rtl-widget-panel">
+      <div id="rtl-widget-panel" class="rtl-widget-panel" role="dialog" aria-label="RTL settings" aria-hidden="true" inert>
         <div class="relative flex max-h-full min-h-0 flex-col rounded-3xl bg-token-dropdown-background pt-3 border border-token-border-default shadow-md">
           <div class="flex flex-col gap-2 px-3 pb-3 pt-0 w-full h-full" style="display: flex; flex-direction: column; gap: 8px;">
 
             <div class="border-b border-token-border-default pb-2 mb-1 text-center" style="text-align: center !important;">
                 <div class="electron:heading-lg heading-base truncate text-center" style="color: var(--color-token-foreground); display: flex !important; justify-content: center !important; text-align: center; width: 100%;">ChatGPT Smart RTL</div>
+                <button id="rtl-widget-close" class="rtl-widget-close" type="button" aria-label="Close RTL settings" title="Close">×</button>
             </div>
 
             <div class="flex items-center justify-between gap-4 px-1" style="display: flex; justify-content: space-between; align-items: center;">
@@ -147,6 +150,9 @@ widgetWrapper.innerHTML = `
 `;
 document.body.appendChild(widgetWrapper);
 
+var _wTrigger = document.getElementById('rtl-widget-trigger');
+var _wPanel = document.getElementById('rtl-widget-panel');
+var _wClose = document.getElementById('rtl-widget-close');
 var _wToggleBtn = document.getElementById('rtl-toggle-btn');
 var _wToggleKnob = document.getElementById('rtl-toggle-knob');
 var _wToggleLabel = document.getElementById('rtl-toggle-label');
@@ -164,6 +170,29 @@ var _wSizeInput = document.getElementById('rtl-size-input');
 var _wSizeValue = document.getElementById('rtl-size-value');
 var _wSizeResetBtn = document.getElementById('rtl-size-reset');
 var _wStatus = document.getElementById('rtl-status');
+
+function setWidgetOpen(open) {
+    widgetWrapper.classList.toggle('rtl-widget-open', open);
+    _wTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    _wPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open) _wPanel.removeAttribute('inert'); else _wPanel.setAttribute('inert', '');
+}
+
+_wTrigger.addEventListener('click', function () {
+    setWidgetOpen(!widgetWrapper.classList.contains('rtl-widget-open'));
+});
+
+_wClose.addEventListener('click', function () {
+    setWidgetOpen(false);
+    _wTrigger.focus();
+});
+
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && widgetWrapper.classList.contains('rtl-widget-open')) {
+        setWidgetOpen(false);
+        _wTrigger.focus();
+    }
+});
 
 function updateWidgetStatus() {
     var app = runtimeInfo.appVersion ? 'ChatGPT ' + runtimeInfo.appVersion : 'ChatGPT version unknown';
