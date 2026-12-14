@@ -29,6 +29,7 @@ import {
     signMacAppBundle,
     updateMacAsarIntegrity
 } from './macos-signing.js';
+import { prepareMacUpdate } from './macos-update.js';
 import { updateWindowsAsarIntegrity } from './windows-asar-integrity.js';
 import { buildShortcutInvocation } from './windows-shortcut.cjs';
 
@@ -40,6 +41,12 @@ const pkgPath = path.join(__dirname, '..', 'package.json');
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
 const args = process.argv.slice(2);
 const isRestore = args.includes('--restore');
+const isPrepareUpdate = args.includes('--prepare-update');
+
+if (isRestore && isPrepareUpdate) {
+    console.error(red('\n✖ Use either --restore or --prepare-update, not both.\n'));
+    process.exit(1);
+}
 
 function getArgValue(name) {
     const index = args.indexOf(name);
@@ -395,6 +402,32 @@ async function main() {
     let { path: asarPath, isStore } = await getAsarPath();
     let workingAsarPath = asarPath;
     let manifest = readArchiveManifest(asarPath);
+
+    if (isPrepareUpdate) {
+        if (os.platform() !== 'darwin' || isStore) {
+            console.error(red('\n✖ --prepare-update is only available for macOS ChatGPT/Codex app bundles.\n'));
+            process.exit(1);
+        }
+
+        const backupPath = findRestoreBackup(asarPath, manifest);
+        const spinner = ora('Restoring the official app for its updater...').start();
+        try {
+            const appBundle = prepareMacUpdate({
+                asarPath,
+                backupPath,
+                assertNotRunning: assertMacAppIsNotRunning
+            });
+            spinner.succeed('Official signature restored and ChatGPT/Codex opened.');
+            console.log(green('\n✔ Use the app\'s normal update flow. When the update is complete, quit it and run chatgpt-rtl again to re-enable RTL.\n'));
+            console.log(cyan(`  ${appBundle}\n`));
+            return;
+        } catch (e) {
+            spinner.fail('Could not prepare the official update.');
+            console.error(red(e.message));
+            handleMacPermissionError(e);
+            process.exit(1);
+        }
+    }
 
     if (isRestore) {
         if (isStore) {

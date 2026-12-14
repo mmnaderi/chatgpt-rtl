@@ -45,7 +45,7 @@ Follow the steps for your operating system. [Node.js](https://nodejs.org/) is re
 > **Before running the patch:** Quit ChatGPT if it is open.
 
 > [!WARNING]
-> **App updates:** To install an official ChatGPT update, first run `npx chatgpt-rtl --restore`, update the app, then run `npx chatgpt-rtl` again. On macOS the patched app carries an ad-hoc signature, and the Sparkle updater accepts updates only after the official signature is restored.
+> **App updates:** On macOS, use `npx chatgpt-rtl --prepare-update` while RTL is active. It safely restores the saved official signature, opens ChatGPT for its normal update flow, and never modifies Sparkle or its verification. After the official update, quit the app and run `npx chatgpt-rtl` again. `--restore` remains available for a permanent uninstall. A patched app cannot update while its `app.asar` has been changed because the publisher's code signature no longer matches.
 
 ### macOS
 
@@ -88,6 +88,7 @@ The Microsoft Store version cannot be changed in place. The patcher copies it to
 | :--- | :--- |
 | `npx chatgpt-rtl` | **Auto-detect & patch** the installed ChatGPT app |
 | `npx chatgpt-rtl --asar "/path/to/app.asar"` | Patch an app in a non-standard location |
+| `npx chatgpt-rtl --prepare-update` | macOS: restore the official signature and open ChatGPT for its normal updater |
 | `npx chatgpt-rtl --restore` | Revert the patch and restore the original app |
 
 The old command name `npx codex-rtl` still works.
@@ -205,7 +206,7 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
    نسخهٔ Microsoft Store در جای خودش قابل تغییر نیست؛ ابزار یک کپی در `%LOCALAPPDATA%\Programs\Codex-Patched` می‌سازد و میان‌بر **Codex (Patched)** را روی دسکتاپ می‌گذارد.
 
 > [!WARNING]
-> **به‌روزرسانی برنامه:** برای نصب آپدیت رسمی ChatGPT، اول `npx chatgpt-rtl --restore` را اجرا کنید، برنامه را آپدیت کنید و دوباره `npx chatgpt-rtl` را بزنید. در مک، سیستم آپدیت Sparkle تا بازگشت امضای اصلی اجازهٔ آپدیت نمی‌دهد.
+> **به‌روزرسانی برنامه:** در macOS، وقتی RTL فعال است، `npx chatgpt-rtl --prepare-update` را اجرا کنید. این فرمان امضای رسمی ذخیره‌شده را به‌صورت امن بازمی‌گرداند، ChatGPT را برای روند update عادی خودش باز می‌کند و هیچ تغییری در Sparkle یا اعتبارسنجی آن نمی‌دهد. پس از update رسمی، برنامه را ببندید و دوباره `npx chatgpt-rtl` را اجرا کنید. `--restore` همچنان برای حذف دائمی patch است. تا وقتی `app.asar` تغییر کرده باشد، update مستقیم ممکن نیست؛ چون امضای ناشر دیگر با محتوای برنامه یکسان نیست.
 
 ### گزینه‌های خط فرمان
 
@@ -213,6 +214,7 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
 | :--- | :--- |
 | `npx chatgpt-rtl` | **تشخیص و پچ خودکار** برنامهٔ ChatGPT نصب‌شده |
 | `npx chatgpt-rtl --asar "/path/to/app.asar"` | پچ برنامه در مسیر غیرمعمول |
+| `npx chatgpt-rtl --prepare-update` | macOS: بازگردانی امضای رسمی و باز کردن ChatGPT برای update عادی |
 | `npx chatgpt-rtl --restore` | بازگردانی برنامه به نسخهٔ اصلی |
 
 نام قدیمی `npx codex-rtl` هم همچنان کار می‌کند.
@@ -307,7 +309,7 @@ npx chatgpt-rtl
 ```
 
 > [!WARNING]
-> **تحديثات التطبيق:** لتثبيت تحديثات ChatGPT الرسمية، شغِّل أولًا `npx chatgpt-rtl --restore`، ثم قم بتحديث التطبيق من داخله، وأعد تشغيل `npx chatgpt-rtl` لإعادة تطبيق التصحیح. (يتطلب نظام تحديث Sparkle استعادة التوقيع الرسمي الأصلي قبل قبول التحديثات الرسمية).
+> **تحديثات التطبيق:** على macOS، استخدم `npx chatgpt-rtl --prepare-update` عندما يكون RTL مفعّلًا. يعيد الأمر التوقيع الرسمي المحفوظ بأمان ويفتح ChatGPT لمسار التحديث العادي، من دون تعديل Sparkle أو التحقق منه. بعد التحديث الرسمي، أغلق التطبيق وشغِّل `npx chatgpt-rtl` مجددًا. لا يمكن إجراء التحديث مباشرةً بينما يكون `app.asar` معدَّلًا لأن توقيع الناشر لم يعد يطابق محتوى التطبيق.
 
 ## الاستعادة إلى الحالة الأصلية (إلغاء التثبيت)
 
