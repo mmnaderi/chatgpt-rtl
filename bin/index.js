@@ -32,6 +32,7 @@ import {
 import { prepareMacUpdate } from './macos-update.js';
 import { updateWindowsAsarIntegrity } from './windows-asar-integrity.js';
 import { buildShortcutInvocation } from './windows-shortcut.cjs';
+import { acquireOperationLock } from './operation-lock.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -400,6 +401,8 @@ function replaceArchiveWithRollback(newAsarPath, targetAsarPath, backupPath, app
 
 async function main() {
     let { path: asarPath, isStore } = await getAsarPath();
+    const operationLock = acquireOperationLock(asarPath);
+    process.once('exit', () => operationLock.release());
     let workingAsarPath = asarPath;
     let manifest = readArchiveManifest(asarPath);
 
