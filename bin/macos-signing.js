@@ -7,6 +7,7 @@ import { getMacInfoPlistPath } from './asar-utils.js';
 
 const CODESIGN = '/usr/bin/codesign';
 const PLIST_BUDDY = '/usr/libexec/PlistBuddy';
+const PLUTIL = '/usr/bin/plutil';
 export const ASAR_INTEGRITY_SENTINEL = Buffer.from('AGbevlPCksUGKNL8TSn7wGmJEuJsXb2A', 'utf8');
 
 const RUNTIME_ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -124,6 +125,45 @@ export function computeIntegrityDictionaryDigest(integrityDict) {
     return hasher.digest();
 }
 
+function validateIntegrityEntry(resourcePath, entry) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(`Invalid Electron ASAR integrity entry: ${resourcePath}`);
+    }
+    if (String(entry.algorithm).toUpperCase() !== 'SHA256') {
+        throw new Error(`Unsupported Electron ASAR integrity algorithm: ${entry.algorithm}`);
+    }
+    if (typeof entry.hash !== 'string' || !/^[a-f0-9]{64}$/i.test(entry.hash)) {
+        throw new Error(`Invalid Electron ASAR integrity hash: ${resourcePath}`);
+    }
+}
+
+// Electron stores all ASAR header hashes in this dictionary. Newer ChatGPT
+// builds include Resources/webview.asar in addition to Resources/app.asar, and
+// the framework-level digest covers every entry, not only the archive we alter.
+export function readMacAsarIntegrityDictionary(infoPlist) {
+    let raw;
+    try {
+        raw = run(PLUTIL, ['-extract', 'ElectronAsarIntegrity', 'json', '-o', '-', infoPlist]);
+    } catch {
+        // Older Electron bundles may not opt into ASAR integrity validation.
+        return null;
+    }
+
+    let integrity;
+    try {
+        integrity = JSON.parse(raw);
+    } catch {
+        throw new Error('Invalid ElectronAsarIntegrity dictionary.');
+    }
+    if (!integrity || typeof integrity !== 'object' || Array.isArray(integrity)) {
+        throw new Error('Invalid ElectronAsarIntegrity dictionary.');
+    }
+    for (const [resourcePath, entry] of Object.entries(integrity)) {
+        validateIntegrityEntry(resourcePath, entry);
+    }
+    return integrity;
+}
+
 export function findIntegritySlot(binaryPath) {
     if (!fs.existsSync(binaryPath)) return null;
     const data = fs.readFileSync(binaryPath);
@@ -144,6 +184,24 @@ export function patchMacFrameworkIntegrity(appBundle, integrityDict) {
     } finally {
         fs.closeSync(fd);
     }
+    return true;
+}
+
+export function updateMacAsarIntegrity(appBundle, infoPlist, resourcePath, hash) {
+    if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/i.test(hash)) {
+        throw new Error(`Invalid Electron ASAR integrity hash: ${resourcePath}`);
+    }
+
+    const integrity = readMacAsarIntegrityDictionary(infoPlist);
+    if (!integrity || !Object.hasOwn(integrity, resourcePath)) return false;
+
+    integrity[resourcePath].hash = hash;
+    run(PLIST_BUDDY, [
+        '-c',
+        `Set :ElectronAsarIntegrity:${resourcePath}:hash ${hash}`,
+        infoPlist
+    ]);
+    patchMacFrameworkIntegrity(appBundle, integrity);
     return true;
 }
 

@@ -21,12 +21,27 @@
         var rtlConfig = __RTL_CONFIG__;
 
         var rtlEnabled = rtlConfig.isRTL !== false;
-        var forceRTL = rtlConfig.forceRTL === true;
+        // `directionMode` makes the existing smart detection / force-RTL choice
+        // explicit in the UI. Keep `forceRTL` for backward-compatible configs.
+        var directionMode = rtlConfig.directionMode === 'force' || rtlConfig.forceRTL === true ? 'force' : 'smart';
+        var forceRTL = directionMode === 'force';
         var fixAtSign = rtlConfig.fixAtSign !== false;
-        var savedFaFont = rtlConfig.faFont || '';
-        var savedEnFont = rtlConfig.enFont || '';
-        var savedCodeFont = rtlConfig.codeFont || '';
-        var savedLH = rtlConfig.lh || '1.6';
+        var runtimeInfo = rtlConfig.runtime && typeof rtlConfig.runtime === 'object' ? rtlConfig.runtime : {};
+
+        function safeFontName(value) {
+            return String(value || '').replace(/[\\'"<>\r\n]/g, '').trim().slice(0, 80);
+        }
+
+        function rangeValue(value, fallback, min, max) {
+            var numeric = Number(value);
+            return Number.isFinite(numeric) && numeric >= min && numeric <= max ? String(numeric) : fallback;
+        }
+
+        var savedFaFont = safeFontName(rtlConfig.faFont);
+        var savedEnFont = safeFontName(rtlConfig.enFont);
+        var savedCodeFont = safeFontName(rtlConfig.codeFont);
+        var savedLH = rangeValue(rtlConfig.lh, '1.6', 1.2, 2.5);
+        var savedTextSize = rangeValue(rtlConfig.textSize, '16', 13, 22);
 
         // Codex composes its chat input with Lexical. Never mutate DOM a live
         // editor owns: it reverts foreign mutations inside its subtree, which
@@ -468,7 +483,8 @@
                 C + 'pre,' + C + 'code,' + C + 'pre *,' + C + 'code *,' + C + '[data-line] span{font-family:' + codeFontStr + '!important;}',
                 // Codex terminals are rendered outside the conversation scope.
                 '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}',
-                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}'
+                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}',
+                CONVERSATION_SEL + ',' + COMPOSER + '{font-size:' + savedTextSize + 'px!important;}'
             ].join('\n');
 
             if (!rtlStyle.parentNode) document.head.appendChild(rtlStyle);
@@ -574,12 +590,14 @@
         function saveConfig() {
             console.log('SAVE_RTL_CONFIG|' + JSON.stringify({
                 isRTL: rtlEnabled,
+                directionMode: directionMode,
                 forceRTL: forceRTL,
                 fixAtSign: fixAtSign,
                 faFont: savedFaFont,
                 enFont: savedEnFont,
                 codeFont: savedCodeFont,
-                lh: savedLH
+                lh: savedLH,
+                textSize: savedTextSize
             }));
         }
 

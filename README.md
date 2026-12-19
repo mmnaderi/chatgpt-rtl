@@ -28,13 +28,13 @@ ChatGPT Smart RTL adds Right-to-Left (RTL) support and typography controls to th
 
 ## Features
 
-- **Natural text direction:** Each paragraph, list item and table aligns to its own language, even while a reply is streaming. Use **Force RTL** when you want everything right-aligned.
+- **Natural text direction:** Choose **Smart detection** to align each paragraph, list item and table to its language, even while a reply is streaming; choose **Force RTL** when you want everything right-aligned.
 - **Code & math stay LTR:** Code blocks, bare arithmetic (`2 + 3 = 5`) and LaTeX (`$x^2$`) stay left-to-right inside RTL text.
 - **RTL tables:** Persian, Arabic and Hebrew tables read right-to-left, and each cell keeps its own direction.
 - **Conversation only:** RTL applies to the chat and the composer. The sidebar, menus and toolbars keep the app's native LTR.
-- **Typography your way:** Choose separate fonts for Persian/Arabic, English and code, and set the line height with a slider. Vazirmatn is embedded offline.
+- **Typography your way:** Pick a Default, macOS-readable or Coding font preset, then fine-tune Persian/Arabic, English and code fonts. Text size and line height have separate sliders. Vazirmatn is embedded offline.
 - **Persian keyboard fix:** `Shift + 2` types `@` instead of `٬`.
-- **Quick controls:** A floating settings panel in the bottom corner that follows the app's light or dark theme.
+- **Quick controls:** A floating settings panel in the bottom corner with an RTL switch, live app/patch status and light/dark theme support.
 
 Settings are saved in `~/.chatgpt-rtl.json` and restored when you reopen the app.
 
@@ -45,7 +45,7 @@ Follow the steps for your operating system. [Node.js](https://nodejs.org/) is re
 > **Before running the patch:** Quit ChatGPT if it is open.
 
 > [!WARNING]
-> **App updates:** To install an official ChatGPT update, first run `npx chatgpt-rtl --restore`, update the app, then run `npx chatgpt-rtl` again. On macOS the patched app carries an ad-hoc signature, and the Sparkle updater accepts updates only after the official signature is restored.
+> **App updates:** On macOS, use `npx chatgpt-rtl --prepare-update` while RTL is active. It safely restores the saved official signature, opens ChatGPT for its normal update flow, and never modifies Sparkle or its verification. After the official update, quit the app and run `npx chatgpt-rtl` again. `--restore` remains available for a permanent uninstall. A patched app cannot update while its `app.asar` has been changed because the publisher's code signature no longer matches.
 
 ### macOS
 
@@ -88,6 +88,7 @@ The Microsoft Store version cannot be changed in place. The patcher copies it to
 | :--- | :--- |
 | `npx chatgpt-rtl` | **Auto-detect & patch** the installed ChatGPT app |
 | `npx chatgpt-rtl --asar "/path/to/app.asar"` | Patch an app in a non-standard location |
+| `npx chatgpt-rtl --prepare-update` | macOS: restore the official signature and open ChatGPT for its normal updater |
 | `npx chatgpt-rtl --restore` | Revert the patch and restore the original app |
 
 The old command name `npx codex-rtl` still works.
@@ -108,7 +109,7 @@ npx chatgpt-rtl --restore
 1. **Detection:** Finds the current ChatGPT app, or an older Codex install, and reads the real Electron entry point from `package.json`.
 2. **Safe backup:** Stores a versioned backup outside the app bundle, in `~/.codex-rtl/backups/`.
 3. **Smart injection:** Injects the RTL engine and repacks `app.asar`, keeping the native `app.asar.unpacked` files as they are.
-4. **Integrity:** Updates Electron's ASAR integrity hash to match the new archive.
+4. **Integrity:** Updates the patched archive's Electron ASAR integrity hash and preserves every other integrity entry (such as `webview.asar`) when refreshing the macOS framework digest.
 5. **macOS signing:** Keeps the official bundle files needed for restore, re-signs only the outer app ad-hoc and verifies the whole bundle. An app that is already broken or ad-hoc signed must be reinstalled before patching.
 6. **Offline font:** Embeds the Vazirmatn Variable font.
 
@@ -172,13 +173,13 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
 
 ### امکانات
 
-- **جهت‌دهی خودکار متن:** هر پاراگراف، آیتم لیست و جدول بر اساس زبان خودش راست‌چین یا چپ‌چین می‌شود، حتی وقتی پاسخ در حال نوشته‌شدن است. با **Force RTL** همه‌چیز راست‌چین می‌شود.
+- **جهت‌دهی متن:** در حالت **Smart detection** هر پاراگراف، آیتم لیست و جدول بر اساس زبان خودش راست‌چین یا چپ‌چین می‌شود، حتی وقتی پاسخ در حال نوشته‌شدن است. با **Force RTL** همه‌چیز راست‌چین می‌شود.
 - **کد و فرمول چپ‌چین می‌مانند:** بلوک‌های کد، محاسبه‌ها (`2 + 3 = 5`) و فرمول‌های LaTeX داخل متن فارسی چپ‌به‌راست می‌مانند.
 - **جدول راست‌به‌چپ:** جدول‌های فارسی از راست خوانده می‌شوند و هر خانه جهت خودش را نگه می‌دارد.
 - **فقط داخل گفتگو:** راست‌چین فقط روی چت و کادر نوشتن اعمال می‌شود؛ نوار کناری، منوها و نوار ابزار چپ‌چین می‌مانند.
-- **تایپوگرافی دلخواه:** فونت جدا برای فارسی/عربی، انگلیسی و کد، و تنظیم فاصلهٔ خطوط. فونت **وزیرمتن (Vazirmatn Variable)** بدون نیاز به اینترنت داخل ابزار است.
+- **تایپوگرافی دلخواه:** preset آمادهٔ پیش‌فرض، خوانای macOS یا برنامه‌نویسی، فونت جدا برای فارسی/عربی، انگلیسی و کد، و تنظیم مستقل اندازهٔ متن و فاصلهٔ خطوط. فونت **وزیرمتن (Vazirmatn Variable)** بدون نیاز به اینترنت داخل ابزار است.
 - **رفع مشکل کیبورد فارسی:** `Shift + 2` به جای «٬» علامت `@` تایپ می‌کند.
-- **دسترسی سریع:** پنل تنظیمات شناور در گوشهٔ پایین صفحه که با تم روشن یا تیرهٔ برنامه هماهنگ است.
+- **دسترسی سریع:** پنل شناور با کلید روشن/خاموش RTL، وضعیت زندهٔ نسخهٔ برنامه و patch، و هماهنگی با تم روشن یا تیره.
 
 تنظیمات در `~/.chatgpt-rtl.json` ذخیره می‌شوند.
 
@@ -205,7 +206,7 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
    نسخهٔ Microsoft Store در جای خودش قابل تغییر نیست؛ ابزار یک کپی در `%LOCALAPPDATA%\Programs\Codex-Patched` می‌سازد و میان‌بر **Codex (Patched)** را روی دسکتاپ می‌گذارد.
 
 > [!WARNING]
-> **به‌روزرسانی برنامه:** برای نصب آپدیت رسمی ChatGPT، اول `npx chatgpt-rtl --restore` را اجرا کنید، برنامه را آپدیت کنید و دوباره `npx chatgpt-rtl` را بزنید. در مک، سیستم آپدیت Sparkle تا بازگشت امضای اصلی اجازهٔ آپدیت نمی‌دهد.
+> **به‌روزرسانی برنامه:** در macOS، وقتی RTL فعال است، `npx chatgpt-rtl --prepare-update` را اجرا کنید. این فرمان امضای رسمی ذخیره‌شده را به‌صورت امن بازمی‌گرداند، ChatGPT را برای روند update عادی خودش باز می‌کند و هیچ تغییری در Sparkle یا اعتبارسنجی آن نمی‌دهد. پس از update رسمی، برنامه را ببندید و دوباره `npx chatgpt-rtl` را اجرا کنید. `--restore` همچنان برای حذف دائمی patch است. تا وقتی `app.asar` تغییر کرده باشد، update مستقیم ممکن نیست؛ چون امضای ناشر دیگر با محتوای برنامه یکسان نیست.
 
 ### گزینه‌های خط فرمان
 
@@ -213,6 +214,7 @@ ChatGPT Smart RTL یک ابزار خط فرمان برای افزودن پشتی
 | :--- | :--- |
 | `npx chatgpt-rtl` | **تشخیص و پچ خودکار** برنامهٔ ChatGPT نصب‌شده |
 | `npx chatgpt-rtl --asar "/path/to/app.asar"` | پچ برنامه در مسیر غیرمعمول |
+| `npx chatgpt-rtl --prepare-update` | macOS: بازگردانی امضای رسمی و باز کردن ChatGPT برای update عادی |
 | `npx chatgpt-rtl --restore` | بازگردانی برنامه به نسخهٔ اصلی |
 
 نام قدیمی `npx codex-rtl` هم همچنان کار می‌کند.
@@ -307,7 +309,7 @@ npx chatgpt-rtl
 ```
 
 > [!WARNING]
-> **تحديثات التطبيق:** لتثبيت تحديثات ChatGPT الرسمية، شغِّل أولًا `npx chatgpt-rtl --restore`، ثم قم بتحديث التطبيق من داخله، وأعد تشغيل `npx chatgpt-rtl` لإعادة تطبيق التصحیح. (يتطلب نظام تحديث Sparkle استعادة التوقيع الرسمي الأصلي قبل قبول التحديثات الرسمية).
+> **تحديثات التطبيق:** على macOS، استخدم `npx chatgpt-rtl --prepare-update` عندما يكون RTL مفعّلًا. يعيد الأمر التوقيع الرسمي المحفوظ بأمان ويفتح ChatGPT لمسار التحديث العادي، من دون تعديل Sparkle أو التحقق منه. بعد التحديث الرسمي، أغلق التطبيق وشغِّل `npx chatgpt-rtl` مجددًا. لا يمكن إجراء التحديث مباشرةً بينما يكون `app.asar` معدَّلًا لأن توقيع الناشر لم يعد يطابق محتوى التطبيق.
 
 ## الاستعادة إلى الحالة الأصلية (إلغاء التثبيت)
 

@@ -25,7 +25,8 @@ import {
     hasOfficialSignature,
     patchMacFrameworkIntegrity,
     restoreMacBundleBackup,
-    signMacAppBundle
+    signMacAppBundle,
+    updateMacAsarIntegrity
 } from '../bin/macos-signing.js';
 
 function temporaryDirectory(t) {
@@ -243,6 +244,59 @@ test('macOS framework integrity slot detection and patch', { skip: process.platf
         }
     });
     assert.equal(updatedData.subarray(134, 166).toString('hex'), expectedDigest.toString('hex'));
+});
+
+test('macOS ASAR integrity update preserves sibling archives in the framework digest', { skip: process.platform !== 'darwin' }, t => {
+    const root = temporaryDirectory(t);
+    const app = path.join(root, 'Fixture.app');
+    const contents = path.join(app, 'Contents');
+    const infoPlist = path.join(contents, 'Info.plist');
+    const fwDir = path.join(contents, 'Frameworks', 'Fixture Framework.framework', 'Versions', 'Current');
+    const fwBinary = path.join(fwDir, 'Fixture Framework');
+    const oldAppHash = 'cdfebc59f4a32f4202b12bc26bbc0ff6875fec9491eb2254a5fc0b75eae48d2e';
+    const webviewHash = '7f8a95ad3c2e1a0b4d6f8c9e0a1b2c3d4e5f60718293a4b5c6d7e8f901234567';
+    const newAppHash = 'ec439427833c2fd5ce6550e09df0057124ca51ea553c0f1f0427125216f5225d';
+    const originalIntegrity = {
+        'Resources/app.asar': { algorithm: 'SHA256', hash: oldAppHash },
+        'Resources/webview.asar': { algorithm: 'SHA256', hash: webviewHash }
+    };
+
+    fs.mkdirSync(fwDir, { recursive: true });
+    fs.writeFileSync(infoPlist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>ElectronAsarIntegrity</key><dict>
+<key>Resources/app.asar</key><dict><key>algorithm</key><string>SHA256</string><key>hash</key><string>${oldAppHash}</string></dict>
+<key>Resources/webview.asar</key><dict><key>algorithm</key><string>SHA256</string><key>hash</key><string>${webviewHash}</string></dict>
+</dict></dict></plist>`);
+
+    const slot = Buffer.alloc(66);
+    ASAR_INTEGRITY_SENTINEL.copy(slot, 0);
+    slot[32] = 1;
+    slot[33] = 1;
+    computeIntegrityDictionaryDigest(originalIntegrity).copy(slot, 34);
+    fs.writeFileSync(fwBinary, Buffer.concat([Buffer.alloc(100, 0x90), slot, Buffer.alloc(100, 0x90)]));
+
+    assert.equal(
+        updateMacAsarIntegrity(app, infoPlist, 'Resources/app.asar', newAppHash),
+        true
+    );
+
+    const expectedIntegrity = {
+        'Resources/app.asar': { algorithm: 'SHA256', hash: newAppHash },
+        'Resources/webview.asar': { algorithm: 'SHA256', hash: webviewHash }
+    };
+    const plist = execFileSync(
+        '/usr/bin/plutil',
+        ['-extract', 'ElectronAsarIntegrity', 'json', '-o', '-', infoPlist],
+        { encoding: 'utf8' }
+    );
+    assert.deepEqual(JSON.parse(plist), expectedIntegrity);
+
+    const data = fs.readFileSync(fwBinary);
+    assert.equal(
+        data.subarray(134, 166).toString('hex'),
+        computeIntegrityDictionaryDigest(expectedIntegrity).toString('hex')
+    );
 });
 
 test('macOS framework and helper signing and restore round-trip', { skip: process.platform !== 'darwin' }, t => {
