@@ -21,12 +21,32 @@
         var rtlConfig = __RTL_CONFIG__;
 
         var rtlEnabled = rtlConfig.isRTL !== false;
-        var forceRTL = rtlConfig.forceRTL === true;
+        // `directionMode` makes the existing smart detection / force-RTL choice
+        // explicit in the UI. Keep `forceRTL` for backward-compatible configs.
+        var directionMode = rtlConfig.directionMode === 'force' || rtlConfig.forceRTL === true ? 'force' : 'smart';
+        var forceRTL = directionMode === 'force';
         var fixAtSign = rtlConfig.fixAtSign !== false;
-        var savedFaFont = rtlConfig.faFont || '';
-        var savedEnFont = rtlConfig.enFont || '';
-        var savedCodeFont = rtlConfig.codeFont || '';
-        var savedLH = rtlConfig.lh || '1.6';
+        var runtimeInfo = rtlConfig.runtime && typeof rtlConfig.runtime === 'object' ? rtlConfig.runtime : {};
+        // Keep the repository typography as the backward-compatible default.
+        // `codex` deliberately emits no font-family overrides, so Codex's own
+        // current custom-font setting remains the source of truth.
+        var fontMode = rtlConfig.fontMode === 'codex' ? 'codex' : 'repo';
+        var settingsLanguage = rtlConfig.settingsLanguage === 'fa' ? 'fa' : 'en';
+
+        function safeFontName(value) {
+            return String(value || '').replace(/[\\'"<>\r\n]/g, '').trim().slice(0, 80);
+        }
+
+        function rangeValue(value, fallback, min, max) {
+            var numeric = Number(value);
+            return Number.isFinite(numeric) && numeric >= min && numeric <= max ? String(numeric) : fallback;
+        }
+
+        var savedFaFont = safeFontName(rtlConfig.faFont);
+        var savedEnFont = safeFontName(rtlConfig.enFont);
+        var savedCodeFont = safeFontName(rtlConfig.codeFont);
+        var savedLH = rangeValue(rtlConfig.lh, '1.6', 1.2, 2.5);
+        var savedTextSize = rangeValue(rtlConfig.textSize, '16', 13, 22);
 
         // Codex composes its chat input with Lexical. Never mutate DOM a live
         // editor owns: it reverts foreign mutations inside its subtree, which
@@ -36,13 +56,33 @@
         var WRITING_SEL = '[contenteditable="true"], [data-lexical-editor="true"], textarea';
         var EDITOR_SEL = WRITING_SEL + ', [contenteditable=""], [contenteditable="plaintext-only"], [data-lexical-text="true"], .ProseMirror, [role="textbox"]';
 
-        // Codex is a natively LTR app; only the conversation should flip. Confine
-        // ALL direction work to the message thread (.thread-scroll-container) plus
-        // the composer, so the app's own chrome -- sidebar (aside.app-shell-left-panel),
-        // navigation, top menus, toolbars -- stays in its native LTR. Chrome must
-        // stay LTR to match the window-controls fix.
+        // Codex is a natively LTR app; conversation direction work stays confined
+        // to the message thread and composer. The one deliberate exception is a
+        // conversation title in the sidebar: a Persian/RTL title should read from
+        // the right, but navigation and other application chrome remain native LTR.
         var CONVERSATION_SEL = '.thread-scroll-container';
-        // Chrome we must never touch even via the global composer/input pass.
+        var SIDEBAR_ROOT_SEL = [
+            'aside.app-shell-left-panel',
+            'aside[data-testid*="sidebar"]',
+            '[data-testid*="sidebar"]',
+            '[data-slot*="sidebar"]',
+            '[aria-label*="Chats"]',
+            '[aria-label*="Conversations"]'
+        ].join(',');
+        var SIDEBAR_THREAD_CONTROL_SEL = [
+            'a[href*="/c/"]',
+            'a[href*="/chat/"]',
+            'a[href*="/threads/"]',
+            'a[href*="thread"]',
+            'a[href*="conversation"]',
+            '[data-thread-id]',
+            '[data-conversation-id]',
+            '[data-testid*="thread"]',
+            '[data-testid*="conversation"]',
+            '[data-testid*="history-item"]'
+        ].join(',');
+        var SIDEBAR_RTL_FLAG = 'data-codex-rtl-sidebar-title';
+        // Chrome we must never touch through the global composer/input pass.
         var CHROME_SEL = 'aside, nav, [role="navigation"], [role="menubar"], [role="toolbar"], header';
 
         // The live conversation roots. Falls back to the largest vertical scroller
@@ -129,29 +169,34 @@
             el.style.direction = '';
         }
 
-        // --- HYBRID DIRECTION DETECTION ---
+        // --- BLOCK DIRECTION DETECTION ---
+        // A block's base direction must follow its first *meaningful* strong
+        // character. Treating every mixed block as RTL makes prose such as
+        // "Codex را باز کنید" start on the wrong side and scrambles neutral
+        // punctuation, paths and numbers. A leading filename/URL/path is an
+        // exception: it is metadata, not natural-language prose, so remove only
+        // that recognised noise before choosing a direction.
+        function preferredBlockDirection(text) {
+            if (!text || !text.trim()) return null;
+            var first = firstStrong(text);
+            if (first === 'rtl') return 'rtl';
+            var stripped = stripLeadingLTR(text);
+            if (stripped !== text) {
+                var afterMetadata = firstStrong(stripped);
+                if (afterMetadata) return afterMetadata;
+            }
+            return first;
+        }
+
         function detectElDir(el) {
-            var full = el.textContent || '';
-            if (!hasRTL(full)) return null;
             var noCode = textWithoutCode(el);
-            var d = firstStrong(noCode);
-            if (d === 'rtl') return 'rtl';
-            var stripped = stripLeadingLTR(noCode);
-            d = firstStrong(stripped);
-            if (d === 'rtl') return 'rtl';
-            // RTL chars exist but hide behind code/filenames -> treat as RTL.
-            return 'rtl';
+            if (!hasRTL(noCode)) return null;
+            return preferredBlockDirection(noCode) || 'rtl';
         }
 
         function detectTextDir(text) {
             if (!text || !text.trim()) return null;
-            var d = firstStrong(text);
-            if (d === 'rtl') return 'rtl';
-            if (!hasRTL(text)) return 'ltr';
-            var stripped = stripLeadingLTR(text);
-            d = firstStrong(stripped);
-            if (d === 'rtl') return 'rtl';
-            return 'rtl';
+            return preferredBlockDirection(text) || (hasRTL(text) ? 'rtl' : 'ltr');
         }
 
         // querySelectorAll that INCLUDES root itself if it matches
@@ -331,18 +376,76 @@
             });
         }
 
+        function processInputElement(input) {
+            // The composer is the only rich-text input we direct. Never touch
+            // inputs that live in the app chrome (e.g. sidebar search). This
+            // changes styles only; it never rewrites an editor-owned DOM tree.
+            if (!input || input.closest(CHROME_SEL)) return;
+            var text = input.textContent || input.innerText || input.value || '';
+            var dir = detectTextDir(text);
+            if (dir === 'rtl') {
+                input.style.direction = 'rtl'; input.style.textAlign = 'right';
+            } else {
+                input.style.direction = 'ltr'; input.style.textAlign = 'left';
+            }
+        }
+
         function processInput() {
-            document.querySelectorAll(WRITING_SEL).forEach(function (input) {
-                // The composer is the only rich-text input we direct. Never touch
-                // inputs that live in the app chrome (e.g. sidebar search).
-                if (input.closest(CHROME_SEL)) return;
-                var text = input.textContent || input.innerText || input.value || '';
-                var dir = detectTextDir(text);
-                if (dir === 'rtl') {
-                    input.style.direction = 'rtl'; input.style.textAlign = 'right';
-                } else {
-                    input.style.direction = 'ltr'; input.style.textAlign = 'left';
-                }
+            document.querySelectorAll(WRITING_SEL).forEach(processInputElement);
+        }
+
+        function sidebarRoots() {
+            return Array.prototype.slice.call(document.querySelectorAll(SIDEBAR_ROOT_SEL));
+        }
+
+        function isSidebarNode(node) {
+            var el = (node && node.nodeType === 1) ? node : (node ? node.parentElement : null);
+            return !!(el && el.closest && el.closest(SIDEBAR_ROOT_SEL));
+        }
+
+        function addedNodeContainsSidebar(node) {
+            return !!(node && node.nodeType === 1 && (
+                (node.matches && node.matches(SIDEBAR_ROOT_SEL)) ||
+                (node.querySelector && node.querySelector(SIDEBAR_ROOT_SEL))
+            ));
+        }
+
+        function sidebarTitleLeaves(control) {
+            var leaves = qsa(control, 'span,div,p').filter(function (el) {
+                if (el !== control && el.closest && el.closest('button,a,[role="button"],[role="link"]') !== control) return false;
+                var text = (el.textContent || '').trim();
+                if (text.length < 2) return false;
+                return !el.querySelector('span,div,p');
+            });
+            return leaves.length ? leaves : [control];
+        }
+
+        function isSidebarTitleControl(control) {
+            if (!control || !control.matches) return false;
+            // A data id is unambiguously a saved conversation. For URL-based
+            // matches require a real link so a generic toolbar wrapper cannot
+            // become a title candidate merely because its class contains "chat".
+            if (control.matches('[data-thread-id],[data-conversation-id],[data-testid*="thread"],[data-testid*="conversation"],[data-testid*="history-item"]')) return true;
+            return control.tagName === 'A' && control.matches('a[href*="/c/"],a[href*="/chat/"],a[href*="/threads/"],a[href*="thread"],a[href*="conversation"]');
+        }
+
+        // Apply direction only to the visual title leaf. Never assign `dir` to
+        // the sidebar action itself: its icon and context-menu controls must keep
+        // their original placement and keyboard semantics.
+        function processSidebarTitles() {
+            sidebarRoots().forEach(function (sidebar) {
+                qsa(sidebar, SIDEBAR_THREAD_CONTROL_SEL).forEach(function (control) {
+                    if (control.closest('.rtl-widget-container')) return;
+                    if (!isSidebarTitleControl(control)) return;
+                    sidebarTitleLeaves(control).forEach(function (title) {
+                        var text = (title.textContent || '').trim();
+                        if (firstStrong(text) === 'rtl') {
+                            title.setAttribute(SIDEBAR_RTL_FLAG, 'rtl');
+                        } else {
+                            title.removeAttribute(SIDEBAR_RTL_FLAG);
+                        }
+                    });
+                });
             });
         }
 
@@ -357,6 +460,7 @@
                 forceCodeLTR(root);
             });
             processInput(); // composer lives outside the thread scroller
+            processSidebarTitles();
         }
 
         // Baseline stylesheet: passive plaintext for un-dir'd text, code/math LTR,
@@ -421,6 +525,9 @@
                     span.parentNode.replaceChild(document.createTextNode(span.textContent), span);
                 }
             });
+            document.querySelectorAll('[' + SIDEBAR_RTL_FLAG + ']').forEach(function (title) {
+                title.removeAttribute(SIDEBAR_RTL_FLAG);
+            });
         }
 
         // ================= DYNAMIC CSS (fonts / line-height / force / master) =================
@@ -433,9 +540,10 @@
                 return;
             }
 
+            var useRepositoryFont = fontMode === 'repo';
             var faFontRule = '';
             var faFontName = "'PersianOnlyFont'";
-            if (savedFaFont) {
+            if (useRepositoryFont && savedFaFont) {
                 faFontName = "'UserPersianFont', 'PersianOnlyFont'";
                 var baseFaFont = savedFaFont.replace(/[-\s]?Regular$/i, '');
                 faFontRule =
@@ -457,19 +565,24 @@
                 '{direction:rtl!important;text-align:right!important;unicode-bidi:isolate!important;}'
             ) : '';
 
-            rtlStyle.textContent = [
+            var fontStyles = useRepositoryFont ? [
                 faFontRule,
                 "@font-face{font-family:'PersianOnlyFont';src:url('data:font/woff2;base64," + fontBase64 + "') format('woff2');font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}",
                 // Font scoped to the conversation + composer (not :root), so chrome keeps its own font.
                 CONVERSATION_SEL + ',' + CONVERSATION_SEL + ' *,' + COMPOSER + '{font-family:' + faFontName + ',' + enFontStr + ',"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"!important;}',
                 ':root{--diffs-font-family:' + codeFontStr + '!important;--diffs-font-fallback:' + codeFontStr + '!important;}',
-                '.rtl-widget-container,.rtl-widget-container *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;}',
-                forceRtlStyle,
                 C + 'pre,' + C + 'code,' + C + 'pre *,' + C + 'code *,' + C + '[data-line] span{font-family:' + codeFontStr + '!important;}',
                 // Codex terminals are rendered outside the conversation scope.
-                '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}',
-                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}'
-            ].join('\n');
+                '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}'
+            ] : [];
+
+            rtlStyle.textContent = fontStyles.concat([
+                '.rtl-widget-container:not(.rtl-widget-fa),.rtl-widget-container:not(.rtl-widget-fa) *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;}',
+                '[' + SIDEBAR_RTL_FLAG + '="rtl"]{direction:rtl!important;text-align:right!important;unicode-bidi:plaintext!important;}',
+                forceRtlStyle,
+                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}',
+                CONVERSATION_SEL + ',' + COMPOSER + '{font-size:' + savedTextSize + 'px!important;}'
+            ]).join('\n');
 
             if (!rtlStyle.parentNode) document.head.appendChild(rtlStyle);
         }
@@ -481,6 +594,7 @@
         function attachObserver() {
             if (_obs) return;
             var pendingMuts = [];
+            var sidebarDirty = false;
             function mutInsideEditor(m) {
                 var t = m.target;
                 var el = (t && t.nodeType === 1) ? t : (t ? t.parentElement : null);
@@ -492,6 +606,10 @@
                 for (var i = 0; i < muts.length; i++) {
                     var m = muts[i];
                     if (m.addedNodes.length === 0 && m.type !== 'characterData') continue;
+                    if (isSidebarNode(m.target)) sidebarDirty = true;
+                    m.addedNodes.forEach(function (node) {
+                        if (isSidebarNode(node) || addedNodeContainsSidebar(node)) sidebarDirty = true;
+                    });
                     if (mutInsideEditor(m)) continue;
                     // Only react to mutations inside the conversation thread -- app
                     // chrome (sidebar, menus) must stay LTR and never be reprocessed.
@@ -502,14 +620,19 @@
                     if (tel && tel.closest && tel.closest('.rtl-widget-container')) continue;
                     relevant.push(m);
                 }
-                if (!relevant.length) return;
+                if (!relevant.length && !sidebarDirty) return;
                 for (var j = 0; j < relevant.length; j++) pendingMuts.push(relevant[j]);
                 if (window._codexRtlT) return; // throttle
                 window._codexRtlT = setTimeout(function () {
                     window._codexRtlT = null;
                     if (!rtlEnabled) { pendingMuts = []; return; }
+                    if (sidebarDirty) {
+                        processSidebarTitles();
+                        sidebarDirty = false;
+                    }
                     var toProcess = pendingMuts;
                     pendingMuts = [];
+                    if (!toProcess.length) return;
                     var roots = new Set();
                     toProcess.forEach(function (m) {
                         m.addedNodes.forEach(function (n) { if (n.nodeType === 1) roots.add(n); });
@@ -569,17 +692,30 @@
             }
         }, { capture: true });
 
+        // Editors intentionally stay out of the MutationObserver to prevent a
+        // React/Lexical mutation loop. Their native input event is safe, so this
+        // keeps direction correct as the first typed word changes live.
+        document.addEventListener('input', function (e) {
+            if (!rtlEnabled) return;
+            var target = e.target && e.target.closest ? e.target.closest(WRITING_SEL) : null;
+            if (target) processInputElement(target);
+        }, { capture: true });
+
         // Persist config back to the main process via the console channel that
         // bin/index.js listens for (SAVE_RTL_CONFIG|<json>).
         function saveConfig() {
             console.log('SAVE_RTL_CONFIG|' + JSON.stringify({
                 isRTL: rtlEnabled,
+                directionMode: directionMode,
                 forceRTL: forceRTL,
                 fixAtSign: fixAtSign,
                 faFont: savedFaFont,
                 enFont: savedEnFont,
                 codeFont: savedCodeFont,
-                lh: savedLH
+                lh: savedLH,
+                textSize: savedTextSize,
+                fontMode: fontMode,
+                settingsLanguage: settingsLanguage
             }));
         }
 
