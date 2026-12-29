@@ -126,7 +126,18 @@
             if (!src) return false;
             if (!/[a-zA-Z]{2,}/.test(src)) return false;
             if (!hasRTL(src)) return false;
-            return BR_OR_NL_SPLIT.test(el.innerHTML) || src.indexOf('\n') !== -1;
+            if (!BR_OR_NL_SPLIT.test(el.innerHTML) && src.indexOf('\n') === -1) return false;
+            var parts = el.innerHTML.split(/<br\s*\/?>|\n/i);
+            var hasPureLtrLine = false;
+            for (var i = 0; i < parts.length; i++) {
+                var plain = parts[i].replace(/<[^>]+>/g, '').trim();
+                if (!plain) continue;
+                if (/[a-zA-Z]{2,}/.test(plain) && !hasRTL(plain)) {
+                    hasPureLtrLine = true;
+                    break;
+                }
+            }
+            return hasPureLtrLine;
         }
 
         function splitToDirectionalSpans(el) {
@@ -384,6 +395,11 @@
                 // inputs that live in the app chrome (e.g. sidebar search).
                 if (input.closest(CHROME_SEL) || input.closest('.cm-editor, .monaco-editor, .xterm')) return;
                 var text = input.textContent || input.innerText || input.value || '';
+                if (!text.trim()) {
+                    input.style.direction = '';
+                    input.style.textAlign = '';
+                    return;
+                }
                 var dir = detectTextDir(text);
                 if (dir === 'rtl') {
                     input.style.direction = 'rtl'; input.style.textAlign = 'right';
@@ -404,6 +420,18 @@
             });
         }
 
+        function processCodeMirrorLines() {
+            document.querySelectorAll('.cm-editor .cm-line').forEach(function (line) {
+                if (detectElDir(line) === 'rtl') {
+                    if (line.getAttribute('data-rtl-cm') !== '1') {
+                        line.setAttribute('data-rtl-cm', '1');
+                    }
+                } else if (line.hasAttribute('data-rtl-cm')) {
+                    line.removeAttribute('data-rtl-cm');
+                }
+            });
+        }
+
         function processAll() {
             if (!rtlEnabled) return;
             // Scope every pass to the conversation thread; leave app chrome LTR.
@@ -416,6 +444,7 @@
             });
             processInput(); // composer lives outside the thread scroller
             processThreadTitles();
+            processCodeMirrorLines();
         }
 
         // Baseline stylesheet: passive plaintext for un-dir'd text, code/math LTR,
@@ -438,10 +467,10 @@
             s.textContent = [
                 prose + '{unicode-bidi:plaintext;text-align:start}',
                 scopeSel(['p[dir="rtl"]', 'li[dir="rtl"]', 'blockquote[dir="rtl"]', 'h1[dir="rtl"]', 'h2[dir="rtl"]', 'h3[dir="rtl"]', 'h4[dir="rtl"]', 'h5[dir="rtl"]', 'h6[dir="rtl"]', 'td[dir="rtl"]', 'th[dir="rtl"]']) + '{direction:rtl!important;text-align:right!important;unicode-bidi:isolate!important}',
-                // Composer input (rich-text editor, lives outside the thread scroller).
-                '[contenteditable="true"] p,[data-lexical-text="true"],textarea[data-testid="ask-question-writein"],label[for^="ask-opt-"]{unicode-bidi:plaintext!important;text-align:start!important}',
+                // Composer input & ghost-text / placeholder overlay (lives outside the thread scroller).
+                '[contenteditable="true"] p,[data-lexical-text="true"],.cumberbatch-content,.cumberbatch-content p,div:has(> [contenteditable="true"]) .pointer-events-none,textarea[data-testid="ask-question-writein"],label[for^="ask-opt-"]{unicode-bidi:plaintext!important;text-align:start!important}',
                 'label[for^="ask-opt-"][dir="rtl"]{direction:rtl!important;text-align:right!important}',
-                '[contenteditable="true"] [contenteditable="false"],[contenteditable="true"] [data-lexical-decorator="true"]{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;display:inline-flex!important}',
+                '[contenteditable="true"] [contenteditable="false"]:not([data-cumberbatch]):not(.ProseMirror-widget),[contenteditable="true"] [data-lexical-decorator="true"]{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;display:inline-flex!important}',
                 '.rtl-widget-container,.rtl-widget-container *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important}',
                 codeSel + '{unicode-bidi:isolate!important;direction:ltr!important;text-align:left!important}',
                 scopeSel(['code:not([dir="rtl"])']) + ',:not(pre)>code:not([dir="rtl"]),[data-markdown-copy="inline-code"],[class*="InlineCode-"]{unicode-bidi:isolate!important;direction:ltr!important}',
@@ -455,6 +484,7 @@
                 scopeSel(['[dir="rtl"] ul ul', '[dir="rtl"] ul ol', '[dir="rtl"] ol ul', '[dir="rtl"] ol ol', 'ul[dir="rtl"] ul', 'ul[dir="rtl"] ol', 'ol[dir="rtl"] ul', 'ol[dir="rtl"] ol']) + '{padding-left:0!important;padding-right:2.5rem!important}',
                 // CodeMirror 6 markdown/file viewer: per-line auto-direction without touching editor DOM.
                 '.cm-editor .cm-line{unicode-bidi:plaintext!important;text-align:start!important}',
+                '.cm-editor .cm-line[data-rtl-cm="1"]{direction:rtl!important;text-align:right!important;unicode-bidi:isolate!important}',
                 'aside .truncate,nav .truncate,[role="navigation"] .truncate{unicode-bidi:plaintext!important;text-align:start!important}',
                 '[data-thread-title="true"][data-rtl-thread-title="1"],[data-thread-title="true"][data-rtl-thread-title="1"] > span,[data-thread-title="true"][data-rtl-thread-title="1"] [class*="track-"]{direction:rtl!important;justify-content:flex-start!important;text-align:right!important}',
                 '[data-thread-title="true"][data-rtl-thread-title="1"] [data-marquee-content],[data-thread-title="true"][data-rtl-thread-title="1"] [dir="auto"],[data-thread-title="true"][data-rtl-thread-title="1"] span:not(bdi){direction:rtl!important;unicode-bidi:normal!important;text-align:right!important}',
@@ -485,6 +515,9 @@
                 el.style.paddingRight = '';
                 el.style.paddingLeft = '';
                 el.style.listStylePosition = '';
+            });
+            document.querySelectorAll('[data-rtl-cm]').forEach(function (el) {
+                el.removeAttribute('data-rtl-cm');
             });
             document.querySelectorAll('[data-rtl-thread-title]').forEach(function (el) {
                 el.removeAttribute('data-rtl-thread-title');
@@ -554,8 +587,8 @@
                 scopeSel(['pre', 'code', 'pre *', 'code *', '[data-line] span']) + ',[data-markdown-copy="inline-code"],[class*="InlineCode-"]{font-family:' + codeFontStr + '!important;}',
                 // Codex terminals are rendered outside the conversation scope.
                 '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}',
-                [scopeSel(['p', 'li', 'h1', 'h2', 'h3']), '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}',
-                [scopeSel(['p', 'li', 'blockquote']), '[contenteditable="true"]', '[contenteditable="true"] p'].join(',') + '{font-size:' + savedFS + 'px!important;}'
+                [scopeSel(['p', 'li', 'h1', 'h2', 'h3']), '[contenteditable="true"] p', '[data-lexical-text="true"]', 'div:has(> [contenteditable="true"]) .pointer-events-none'].join(',') + '{line-height:' + savedLH + '!important;}',
+                [scopeSel(['p', 'li', 'blockquote']), '[contenteditable="true"]', '[contenteditable="true"] p', 'div:has(> [contenteditable="true"]) .pointer-events-none'].join(',') + '{font-size:' + savedFS + 'px!important;}'
             ].join('\n');
 
             if (!rtlStyle.parentNode) document.head.appendChild(rtlStyle);

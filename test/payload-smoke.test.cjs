@@ -85,7 +85,7 @@ test('settings widget stays above desktop-shell stacking contexts', () => {
     const { window } = run(DEFAULT);
     const css = window.document.getElementById('rtl-widget-style').textContent;
     assert.ok(
-        css.includes('.rtl-widget-container{position:fixed!important;bottom:16px!important;right:16px!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;'),
+        css.includes('.rtl-widget-container{position:fixed!important;top:6px!important;right:148px!important;z-index:2147483647!important;display:inline-flex!important;align-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;'),
         'widget must remain visible above desktop-shell overlays'
     );
 });
