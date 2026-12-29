@@ -32,6 +32,7 @@
         var savedEnFont = rtlConfig.enFont || '';
         var savedCodeFont = rtlConfig.codeFont || '';
         var savedLH = rtlConfig.lh || '1.6';
+        var savedFS = rtlConfig.fs || '14';
 
         // Codex composes its chat input with Lexical. Never mutate DOM a live
         // editor owns: it reverts foreign mutations inside its subtree, which
@@ -42,13 +43,34 @@
         var EDITOR_SEL = WRITING_SEL + ', [contenteditable=""], [contenteditable="plaintext-only"], [data-lexical-text="true"], .ProseMirror, [role="textbox"]';
 
         // Codex is a natively LTR app; only the conversation should flip. Confine
-        // ALL direction work to the message thread (.thread-scroll-container) plus
-        // the composer, so the app's own chrome -- sidebar (aside.app-shell-left-panel),
-        // navigation, top menus, toolbars -- stays in its native LTR. Chrome must
-        // stay LTR to match the window-controls fix.
-        var CONVERSATION_SEL = '.thread-scroll-container';
+        // ALL direction work to the message thread plus known chat/markdown roots
+        // and the composer, so the app's own chrome -- sidebar, navigation, top
+        // menus, toolbars -- stays in its native LTR.
+        var CONVERSATION_ROOTS = [
+            '.thread-scroll-container',
+            '[data-testid="conversation-view"]',
+            '[data-testid="chat-message"]',
+            '[data-message-author-role]',
+            '.prose',
+            '.markdown-body',
+            '[role="dialog"]',
+            '[role="alertdialog"]'
+        ];
+        var CONVERSATION_SEL = CONVERSATION_ROOTS.join(',');
         // Chrome we must never touch even via the global composer/input pass.
-        var CHROME_SEL = 'aside, nav, [role="navigation"], [role="menubar"], [role="toolbar"], header';
+        // Scope aside specifically to the left app-shell panel so a right-hand
+        // markdown/artifact preview <aside> still gets RTL.
+        var CHROME_SEL = 'aside.app-shell-left-panel, nav, [role="navigation"], [role="menubar"], [role="toolbar"], header';
+
+        function scopeSel(targets) {
+            var out = [];
+            for (var i = 0; i < CONVERSATION_ROOTS.length; i++) {
+                for (var j = 0; j < targets.length; j++) {
+                    out.push(CONVERSATION_ROOTS[i] + ' ' + targets[j]);
+                }
+            }
+            return out.join(',');
+        }
 
         // The live conversation roots. Falls back to the largest vertical scroller
         // (then <body>) so a future class rename degrades instead of breaking.
@@ -71,7 +93,9 @@
         // True if the node sits inside the conversation thread.
         function inConversation(node) {
             var el = (node && node.nodeType === 1) ? node : (node ? node.parentElement : null);
-            return !!(el && el.closest && el.closest(CONVERSATION_SEL));
+            if (!el || !el.closest) return false;
+            if (el.closest(CHROME_SEL) || el.closest('.rtl-widget-container')) return false;
+            return !!el.closest(CONVERSATION_SEL);
         }
 
         // --- PURE DETECTION CORE (inlined from src/rtl-core.cjs by build-payload.mjs) ---
@@ -85,7 +109,7 @@
         // .cjs file because package.json sets "type":"module" -- the CommonJS export at
         // the bottom is what the test loads and what the build tool strips.
         'use strict';
-
+        
         // Strong-RTL code-point ranges, [lo, hi] inclusive. Covers the modern living
         // RTL scripts plus the common historic/astral ones. Tested against code points
         // (codePointAt), NOT UTF-16 code units, so astral blocks like Adlam work.
@@ -112,7 +136,7 @@
             [0x1E900, 0x1E95F], // Adlam
             [0x1EE00, 0x1EEFF]  // Arabic Mathematical Alphabetic Symbols
         ];
-
+        
         // cp: a Unicode code point (from String.prototype.codePointAt).
         function isRTL(cp) {
             for (var i = 0; i < RTL_RANGES.length; i++) {
@@ -120,7 +144,7 @@
             }
             return false;
         }
-
+        
         function hasRTL(text) {
             if (!text) return false;
             for (var i = 0; i < text.length;) {
@@ -130,7 +154,7 @@
             }
             return false;
         }
-
+        
         // Direction of the first strong character: 'rtl', 'ltr', or null (no strong char).
         function firstStrong(text) {
             if (!text) return null;
@@ -143,7 +167,7 @@
             }
             return null;
         }
-
+        
         // Remove leading LTR-only noise (filenames, URLs, paths, backtick-code) so a
         // Hebrew/Persian sentence that starts with "foo.js" still detects as RTL.
         function stripLeadingLTR(text) {
@@ -153,22 +177,22 @@
                 .replace(/[\w.\-]+[\/\\][\w.\-\/\\]+/g, '')
                 .replace(/`[^`]+`/g, '');
         }
-
+        
         // A "$...$" body is treated as math only when it carries a real LaTeX signal.
         // This is the currency guard: "$5.99" or "$5 to $10" lack the signal and stay text.
         var LATEX_SIGNAL = /[\\^_{}]|\b(?:frac|sqrt|sum|prod|int|lim|infty|cdot|times|div|leq|geq|neq|approx|partial|nabla|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|omega|matrix|begin|end|left|right|text|mathbb|mathcal|vec|hat|bar|overline|underline)\b/;
-
+        
         function hasLatexSignal(body) {
             return LATEX_SIGNAL.test(body);
         }
-
+        
         // Find math regions as [start, end) index pairs over `text`.
         // Unambiguous delimiters ($$...$$, \[...\], \(...\)) always count; single $...$
         // only counts with a LaTeX signal and only outside already-claimed regions.
         function findLatexRanges(text) {
             var ranges = [];
             if (!text) return ranges;
-
+        
             function claim(re, requireSignal, bodyStart, bodyEnd) {
                 var m;
                 re.lastIndex = 0;
@@ -189,18 +213,18 @@
                 }
                 return false;
             }
-
+        
             // Order matters: claim the unambiguous, greedier delimiters first.
             claim(/\$\$[\s\S]+?\$\$/g, false, 0, 0);
             claim(/\\\[[\s\S]+?\\\]/g, false, 0, 0);
             claim(/\\\([\s\S]+?\\\)/g, false, 0, 0);
             // Single $...$ -- no newline inside, must carry a LaTeX signal (currency guard).
             claim(/\$[^$\n]+?\$/g, true, 1, 1);
-
+        
             ranges.sort(function (a, b) { return a[0] - b[0]; });
             return ranges;
         }
-
+        
         // --- BARE NUMERIC / ARITHMETIC ISOLATION ---
         //
         // Assistants frequently write arithmetic WITHOUT LaTeX delimiters, e.g. a Persian
@@ -226,18 +250,18 @@
         // (x, y, n). Multi-letter Latin tokens (English words, "3D", "4K") are NOT
         // mathy, so they break a run and keep prose out of the isolated island.
         var MATH_TOKEN_RE = new RegExp('^(?:[0-9.,:;()\\[\\]{}|' + MATH_OP_CHARS + ']+|[A-Za-z])$');
-
+        
         function isMathyToken(tok) {
             return !!tok && MATH_TOKEN_RE.test(tok);
         }
-
+        
         // A token may BOUND a run only if it carries an operand -- a digit or a single
         // Latin variable letter. Pure operator/punctuation tokens ("+", "=", "(") can
         // sit inside a run but never start or end it (avoids dangling "+ 3").
         function isOperandToken(tok) {
             return MATH_DIGIT_RE.test(tok) || /^[A-Za-z]$/.test(tok);
         }
-
+        
         // Find bare numeric/arithmetic runs as [start, end) index pairs over `text`.
         // A run must be whitespace/line delimited, operand-bounded, and contain at least
         // one digit AND one operator. Lone numbers, "$5" currency, RTL-glued
@@ -246,7 +270,7 @@
         function findMathRanges(text) {
             var ranges = [];
             if (!text || !MATH_OP_RE.test(text) || !MATH_DIGIT_RE.test(text)) return ranges;
-
+        
             // Scan line by line so a run never spans a newline (each line is its own
             // bidi paragraph). `base` is the absolute offset of the current line.
             var base = 0;
@@ -256,7 +280,7 @@
                 base += lines[li].length + 1; // +1 for the '\n' removed by split
             }
             return ranges;
-
+        
             function scanLine(line, off) {
                 var toks = [];
                 var re = /\S+/g; // non-whitespace tokens; \s breaks them
@@ -290,7 +314,7 @@
                 }
             }
         }
-
+        
         // Split text into alternating {type:'text'|'math', value} segments. 'math' covers
         // both LaTeX islands (findLatexRanges) and bare arithmetic (findMathRanges); the
         // DOM layer isolates both LTR. LaTeX wins when the two overlap.
@@ -322,7 +346,7 @@
             if (pos < text.length) segs.push({ type: 'text', value: text.slice(pos) });
             return segs;
         }
-
+        
         // Classify a table cell's direction from its text. A cell counts as RTL if it
         // *contains* any RTL character -- not merely if its first strong char is RTL.
         // Header labels often start with a Latin term ("blob ...", "ID ...") yet belong
@@ -333,7 +357,7 @@
             if (firstStrong(text) === 'ltr') return 'ltr';
             return null;
         }
-
+        
         // Decide a whole table's column direction from header / first-column cell dirs.
         // Each input is an array of 'rtl' | 'ltr' | null. Header wins; first column is
         // the tie-breaker. Returns 'rtl' (flip columns) or null (leave LTR).
@@ -349,7 +373,7 @@
             var c = majorityDir(firstColDirs || []);
             return c === 'rtl' ? 'rtl' : null;
         }
-
+        
         function majorityDir(dirs) {
             var r = 0, l = 0;
             for (var i = 0; i < dirs.length; i++) {
@@ -411,16 +435,15 @@
         // If an element inherits RTL via a parent CSS class (not an explicit dir
         // attribute on itself), removing dir alone won't free it -- pin ltr.
         function resetDirOrPinLTR(el) {
-            if (window.getComputedStyle(el).direction === 'rtl') {
-                el.dir = 'ltr';
-                el.style.direction = 'ltr';
-                return;
-            }
-            if (el.hasAttribute('dir')) el.removeAttribute('dir');
-            el.style.direction = '';
+            el.dir = 'ltr';
+            el.style.direction = 'ltr';
+            el.style.textAlign = '';
         }
 
         // --- HYBRID DIRECTION DETECTION ---
+        var RTL_COUNT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF]/g;
+        var LTR_COUNT_RE = /[A-Za-z]/g;
+
         function detectElDir(el) {
             var full = el.textContent || '';
             if (!hasRTL(full)) return null;
@@ -430,8 +453,11 @@
             var stripped = stripLeadingLTR(noCode);
             d = firstStrong(stripped);
             if (d === 'rtl') return 'rtl';
-            // RTL chars exist but hide behind code/filenames -> treat as RTL.
-            return 'rtl';
+            var rtlMatches = noCode.match(RTL_COUNT_RE);
+            var ltrMatches = noCode.match(LTR_COUNT_RE);
+            var rtlCount = rtlMatches ? rtlMatches.length : 0;
+            var ltrCount = ltrMatches ? ltrMatches.length : 0;
+            return rtlCount >= ltrCount ? 'rtl' : null;
         }
 
         function detectTextDir(text) {
@@ -453,14 +479,41 @@
             return els;
         }
 
+        function isRtlMarkdownPre(b) {
+            if (!b || b.tagName !== 'PRE') return false;
+            var langEl = b.querySelector('[data-language], code[class*="language-"]');
+            var lang = '';
+            if (langEl) {
+                lang = langEl.getAttribute('data-language') || '';
+                if (!lang && typeof langEl.className === 'string') {
+                    var m = langEl.className.match(/language-([a-z0-9_-]+)/i);
+                    if (m) lang = m[1];
+                }
+            }
+            lang = lang.toLowerCase();
+            if (lang && !/^(markdown|md|text|txt|plaintext)$/.test(lang)) return false;
+            if (!lang && !b.querySelector('[data-testid="markdown-code-block-preview"]')) return false;
+            return detectElDir(b) === 'rtl';
+        }
+
         function forceCodeLTR(root) {
             qsa(root, 'pre, .code-block__code').forEach(function (b) {
                 if (b.closest(EDITOR_SEL)) return;
+                if (isRtlMarkdownPre(b)) {
+                    b.dir = 'rtl'; b.style.textAlign = 'right'; b.style.unicodeBidi = 'isolate';
+                    return;
+                }
                 b.dir = 'ltr'; b.style.textAlign = 'left'; b.style.unicodeBidi = 'embed';
             });
-            qsa(root, 'code').forEach(function (c) {
+            qsa(root, 'code, [data-markdown-copy="inline-code"], [class*="InlineCode-"]').forEach(function (c) {
                 if (c.closest(EDITOR_SEL)) return;
-                if (!c.closest('pre') && !c.closest('.code-block__code')) c.dir = 'ltr';
+                var pre = c.closest('pre');
+                if (pre && isRtlMarkdownPre(pre)) return;
+                if (!pre && !c.closest('.code-block__code')) {
+                    c.dir = 'ltr';
+                    c.style.direction = 'ltr';
+                    c.style.unicodeBidi = 'isolate';
+                }
             });
             qsa(root, '.katex, .katex-display, mjx-container').forEach(function (m) {
                 if (m.closest(EDITOR_SEL)) return;
@@ -494,7 +547,7 @@
                     // replaceChild on a text node the user is typing into is the
                     // most violent mutation an editor can receive -- reject inside
                     // any editor to avoid a freeze loop.
-                    if (p.closest('pre, code, .code-block__code, [' + ISLAND_FLAG + '], ' + EDITOR_SEL)) return NodeFilter.FILTER_REJECT;
+                    if (p.closest('pre, code, .code-block__code, [data-markdown-copy="inline-code"], [' + ISLAND_FLAG + '], ' + EDITOR_SEL)) return NodeFilter.FILTER_REJECT;
                     return NodeFilter.FILTER_ACCEPT;
                 }
             });
@@ -554,7 +607,8 @@
 
         function processText(root) {
             qsa(root, 'p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, summary, label, dt, dd').forEach(function (el) {
-                if (el.closest(EDITOR_SEL) || el.closest('pre') || el.closest('.code-block__code')) return;
+                var inPre = el.closest('pre');
+                if (el.closest(EDITOR_SEL) || el.closest('.code-block__code') || (inPre && !el.closest('[data-testid="markdown-code-block-preview"]'))) return;
                 if (el.hasAttribute(RTL_SPLIT_FLAG)) return;
                 var dir = detectElDir(el);
                 if (dir) {
@@ -565,18 +619,14 @@
                     el.dir = dir;
                     el.style.direction = dir;
                     if (el.tagName === 'LI') {
-                        el.style.listStylePosition = (dir === 'rtl') ? 'inside' : '';
                         var parentList = el.closest('ul, ol');
                         if (parentList && dir === 'rtl' && !parentList.hasAttribute('dir')) {
                             parentList.dir = 'rtl';
                             parentList.style.direction = 'rtl';
-                            var pl = getComputedStyle(parentList).paddingLeft;
-                            if (parseFloat(pl) > 0) { parentList.style.paddingRight = pl; parentList.style.paddingLeft = '0'; }
                         }
                     }
                 } else {
                     resetDirOrPinLTR(el);
-                    if (el.tagName === 'LI') el.style.listStylePosition = '';
                 }
             });
 
@@ -586,11 +636,8 @@
                 if (dir === 'rtl') {
                     el.dir = 'rtl';
                     el.style.direction = 'rtl';
-                    var pl = getComputedStyle(el).paddingLeft;
-                    if (parseFloat(pl) > 0) { el.style.paddingRight = pl; el.style.paddingLeft = '0'; }
                 } else {
                     resetDirOrPinLTR(el);
-                    el.style.paddingRight = ''; el.style.paddingLeft = '';
                 }
             });
         }
@@ -626,13 +673,24 @@
             document.querySelectorAll(WRITING_SEL).forEach(function (input) {
                 // The composer is the only rich-text input we direct. Never touch
                 // inputs that live in the app chrome (e.g. sidebar search).
-                if (input.closest(CHROME_SEL)) return;
+                if (input.closest(CHROME_SEL) || input.closest('.cm-editor, .monaco-editor, .xterm')) return;
                 var text = input.textContent || input.innerText || input.value || '';
                 var dir = detectTextDir(text);
                 if (dir === 'rtl') {
                     input.style.direction = 'rtl'; input.style.textAlign = 'right';
                 } else {
                     input.style.direction = 'ltr'; input.style.textAlign = 'left';
+                }
+            });
+        }
+
+        function processThreadTitles() {
+            document.querySelectorAll('[data-thread-title="true"]').forEach(function (el) {
+                var text = (el.textContent || '').trim();
+                if (text && detectTextDir(text) === 'rtl') {
+                    el.setAttribute('data-rtl-thread-title', '1');
+                } else {
+                    el.removeAttribute('data-rtl-thread-title');
                 }
             });
         }
@@ -648,6 +706,7 @@
                 forceCodeLTR(root);
             });
             processInput(); // composer lives outside the thread scroller
+            processThreadTitles();
         }
 
         // Baseline stylesheet: passive plaintext for un-dir'd text, code/math LTR,
@@ -665,21 +724,32 @@
             // code/island/table rules come AFTER and win on specificity
             // ([data-rtl-island] > span) or later cascade order (pre code
             // descendants), so isolation still overrides plaintext.
-            var C = CONVERSATION_SEL + ' ';
-            var prose = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'span', 'div', '[role="presentation"]']
-                .map(function (t) { return C + t; }).join(',');
-            var codeSel = [C + 'pre', C + '.code-block__code', C + 'pre *', C + 'code *', C + 'pre span', C + 'code span', C + '[data-line] span'].join(',');
+            var prose = scopeSel(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
+            var codeSel = scopeSel(['pre:not([dir="rtl"])', '.code-block__code', 'pre:not([dir="rtl"]) *', 'code:not([dir="rtl"]) *', 'pre:not([dir="rtl"]) span', 'code:not([dir="rtl"]) span', '[data-line] span']);
             s.textContent = [
-                prose + '{unicode-bidi:plaintext!important;text-align:start!important}',
+                prose + '{unicode-bidi:plaintext;text-align:start}',
+                scopeSel(['p[dir="rtl"]', 'li[dir="rtl"]', 'blockquote[dir="rtl"]', 'h1[dir="rtl"]', 'h2[dir="rtl"]', 'h3[dir="rtl"]', 'h4[dir="rtl"]', 'h5[dir="rtl"]', 'h6[dir="rtl"]', 'td[dir="rtl"]', 'th[dir="rtl"]']) + '{direction:rtl!important;text-align:right!important;unicode-bidi:isolate!important}',
                 // Composer input (rich-text editor, lives outside the thread scroller).
-                '[contenteditable="true"] p,[data-lexical-text="true"]{unicode-bidi:plaintext!important;text-align:start!important}',
+                '[contenteditable="true"] p,[data-lexical-text="true"],textarea[data-testid="ask-question-writein"],label[for^="ask-opt-"]{unicode-bidi:plaintext!important;text-align:start!important}',
+                'label[for^="ask-opt-"][dir="rtl"]{direction:rtl!important;text-align:right!important}',
+                '[contenteditable="true"] [contenteditable="false"],[contenteditable="true"] [data-lexical-decorator="true"]{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;display:inline-flex!important}',
                 '.rtl-widget-container,.rtl-widget-container *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important}',
                 codeSel + '{unicode-bidi:isolate!important;direction:ltr!important;text-align:left!important}',
-                C + 'code{unicode-bidi:isolate!important;direction:ltr!important}',
+                scopeSel(['code:not([dir="rtl"])']) + ',:not(pre)>code:not([dir="rtl"]),[data-markdown-copy="inline-code"],[class*="InlineCode-"]{unicode-bidi:isolate!important;direction:ltr!important}',
                 '[data-rtl-island]{unicode-bidi:isolate!important;direction:ltr!important;text-align:left!important}',
-                C + '.katex,' + C + '.katex-display,' + C + 'mjx-container{unicode-bidi:isolate!important;direction:ltr!important}',
-                C + 'table[dir="rtl"]{direction:rtl!important}',
-                C + 'ul[dir="rtl"],' + C + 'ol[dir="rtl"],' + C + '[dir="rtl"] ul,' + C + '[dir="rtl"] ol{padding-left:0!important;padding-right:1.25rem!important}'
+                scopeSel(['.katex', '.katex *', '.katex-display', '.katex-display *', 'mjx-container', 'mjx-container *', 'math', 'math *', '.math-inline', '.math-block']) + '{unicode-bidi:isolate!important;direction:ltr!important}',
+                scopeSel(['.katex-display', '.math-block', 'mjx-container[display="true"]']) + '{display:block!important;text-align:center!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important}',
+                scopeSel(['table[dir="rtl"]']) + '{direction:rtl!important}',
+                scopeSel(['table[dir="rtl"] th', 'table[dir="rtl"] td', 'table[dir="rtl"] th p', 'table[dir="rtl"] td p', 'table[dir="rtl"] [data-d-align]']) + '{text-align:right!important}',
+                scopeSel(['table:not([dir="rtl"]) th', 'table:not([dir="rtl"]) td', 'table:not([dir="rtl"]) th p', 'table:not([dir="rtl"]) td p', 'table:not([dir="rtl"]) [data-d-align]']) + '{text-align:left!important}',
+                scopeSel(['ul[dir="rtl"]', 'ol[dir="rtl"]', '[dir="rtl"] ul', '[dir="rtl"] ol']) + '{padding-left:0!important;padding-right:1.25rem!important}',
+                scopeSel(['[dir="rtl"] ul ul', '[dir="rtl"] ul ol', '[dir="rtl"] ol ul', '[dir="rtl"] ol ol', 'ul[dir="rtl"] ul', 'ul[dir="rtl"] ol', 'ol[dir="rtl"] ul', 'ol[dir="rtl"] ol']) + '{padding-left:0!important;padding-right:2.5rem!important}',
+                // CodeMirror 6 markdown/file viewer: per-line auto-direction without touching editor DOM.
+                '.cm-editor .cm-line{unicode-bidi:plaintext!important;text-align:start!important}',
+                'aside .truncate,nav .truncate,[role="navigation"] .truncate{unicode-bidi:plaintext!important;text-align:start!important}',
+                '[data-thread-title="true"][data-rtl-thread-title="1"],[data-thread-title="true"][data-rtl-thread-title="1"] > span,[data-thread-title="true"][data-rtl-thread-title="1"] [class*="track-"]{direction:rtl!important;justify-content:flex-start!important;text-align:right!important}',
+                '[data-thread-title="true"][data-rtl-thread-title="1"] [data-marquee-content],[data-thread-title="true"][data-rtl-thread-title="1"] [dir="auto"],[data-thread-title="true"][data-rtl-thread-title="1"] span:not(bdi){direction:rtl!important;unicode-bidi:normal!important;text-align:right!important}',
+                '[data-thread-title="true"][data-rtl-thread-title="1"] bdi{unicode-bidi:isolate!important;direction:ltr!important}'
             ].join('');
             document.head.appendChild(s);
         }
@@ -706,6 +776,9 @@
                 el.style.paddingRight = '';
                 el.style.paddingLeft = '';
                 el.style.listStylePosition = '';
+            });
+            document.querySelectorAll('[data-rtl-thread-title]').forEach(function (el) {
+                el.removeAttribute('data-rtl-thread-title');
             });
             document.querySelectorAll('[' + ISLAND_FLAG + ']').forEach(function (span) {
                 if (span.parentNode) {
@@ -737,29 +810,43 @@
             var enFontStr = savedEnFont ? "'" + savedEnFont + "', ui-sans-serif, system-ui, sans-serif" : 'ui-sans-serif, system-ui, sans-serif';
             var codeFontStr = savedCodeFont ? "'" + savedCodeFont + "', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" : 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
-            // Everything the dynamic sheet does is scoped to the conversation (C)
-            // plus the composer, so fonts / line-height / Force-RTL never touch the
-            // app's own LTR chrome.
-            var C = CONVERSATION_SEL + ' ';
+            // Everything the dynamic sheet does is scoped to the conversation
+            // roots plus the composer, so fonts / line-height / Force-RTL never
+            // touch the app's own LTR chrome.
             var COMPOSER = '[contenteditable="true"] p,[data-lexical-text="true"],[contenteditable="true"]';
 
+            var forceRoots = [
+                '.thread-scroll-container',
+                '[data-testid="conversation-view"]',
+                '[data-testid="chat-message"]',
+                '[data-message-author-role]'
+            ];
+            var forceTargets = ['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+            var forceSels = [];
+            for (var fi = 0; fi < forceRoots.length; fi++) {
+                for (var fj = 0; fj < forceTargets.length; fj++) {
+                    forceSels.push(forceRoots[fi] + ' ' + forceTargets[fj]);
+                }
+            }
             var forceRtlStyle = forceRTL ? (
-                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', C + 'h4', C + 'h5', C + 'h6', COMPOSER].join(',') +
+                forceSels.concat([COMPOSER]).join(',') +
                 '{direction:rtl!important;text-align:right!important;unicode-bidi:isolate!important;}'
             ) : '';
 
             rtlStyle.textContent = [
                 faFontRule,
                 "@font-face{font-family:'PersianOnlyFont';src:url('data:font/woff2;base64," + fontBase64 + "') format('woff2');font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}",
-                // Font scoped to the conversation + composer (not :root), so chrome keeps its own font.
-                CONVERSATION_SEL + ',' + CONVERSATION_SEL + ' *,' + COMPOSER + '{font-family:' + faFontName + ',' + enFontStr + ',"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"!important;}',
+                // Apply Persian/English font across the app (including sidebar chat/project titles), while code keeps codeFontStr.
+                ':root{--font-sans:' + faFontName + ',' + enFontStr + ',"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"!important;}',
+                ':root,html,body,body *:not(pre):not(code):not(pre *):not(code *):not(.katex):not(.katex *):not(mjx-container):not(mjx-container *):not(.xterm):not(.xterm *){font-family:' + faFontName + ',' + enFontStr + ',"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"!important;}',
                 ':root{--diffs-font-family:' + codeFontStr + '!important;--diffs-font-fallback:' + codeFontStr + '!important;}',
                 '.rtl-widget-container,.rtl-widget-container *{direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;}',
                 forceRtlStyle,
-                C + 'pre,' + C + 'code,' + C + 'pre *,' + C + 'code *,' + C + '[data-line] span{font-family:' + codeFontStr + '!important;}',
+                scopeSel(['pre', 'code', 'pre *', 'code *', '[data-line] span']) + ',[data-markdown-copy="inline-code"],[class*="InlineCode-"]{font-family:' + codeFontStr + '!important;}',
                 // Codex terminals are rendered outside the conversation scope.
                 '.xterm-dom-renderer-owner-1 .xterm-rows{font-family:' + codeFontStr + '!important;}',
-                [C + 'p', C + 'li', C + 'h1', C + 'h2', C + 'h3', '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}'
+                [scopeSel(['p', 'li', 'h1', 'h2', 'h3']), '[contenteditable="true"] p', '[data-lexical-text="true"]'].join(',') + '{line-height:' + savedLH + '!important;}',
+                [scopeSel(['p', 'li', 'blockquote']), '[contenteditable="true"]', '[contenteditable="true"] p'].join(',') + '{font-size:' + savedFS + 'px!important;}'
             ].join('\n');
 
             if (!rtlStyle.parentNode) document.head.appendChild(rtlStyle);
@@ -780,19 +867,31 @@
             _obs = new MutationObserver(function (muts) {
                 if (!rtlEnabled) return;
                 var relevant = [];
+                var hasThreadTitle = false;
                 for (var i = 0; i < muts.length; i++) {
                     var m = muts[i];
                     if (m.addedNodes.length === 0 && m.type !== 'characterData') continue;
                     if (mutInsideEditor(m)) continue;
-                    // Only react to mutations inside the conversation thread -- app
-                    // chrome (sidebar, menus) must stay LTR and never be reprocessed.
-                    if (!inConversation(m.target)) continue;
-                    // Ignore our own widget's mutations.
                     var tgt = m.target;
                     var tel = (tgt && tgt.nodeType === 1) ? tgt : (tgt ? tgt.parentElement : null);
                     if (tel && tel.closest && tel.closest('.rtl-widget-container')) continue;
+                    if (tel && tel.closest && tel.closest('[data-thread-title="true"]')) {
+                        hasThreadTitle = true;
+                        continue;
+                    }
+                    for (var k = 0; k < m.addedNodes.length; k++) {
+                        var an = m.addedNodes[k];
+                        if (an.nodeType === 1 && (an.matches('[data-thread-title="true"]') || (an.querySelector && an.querySelector('[data-thread-title="true"]')))) {
+                            hasThreadTitle = true;
+                            break;
+                        }
+                    }
+                    // Only react to mutations inside the conversation thread -- app
+                    // chrome (sidebar, menus) must stay LTR and never be reprocessed.
+                    if (!inConversation(m.target)) continue;
                     relevant.push(m);
                 }
+                if (hasThreadTitle) processThreadTitles();
                 if (!relevant.length) return;
                 for (var j = 0; j < relevant.length; j++) pendingMuts.push(relevant[j]);
                 if (window._codexRtlT) return; // throttle
@@ -829,9 +928,27 @@
                     } else {
                         processAll();
                     }
-                }, 50);
+                }, 16);
             });
             _obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+            document.addEventListener('input', function (e) {
+                if (!rtlEnabled) return;
+                var t = e.target;
+                if (t && t.closest && (t.closest('.rtl-widget-container') || t.closest('.cm-editor, .monaco-editor, .xterm'))) return;
+                processInput();
+            }, { capture: true });
+            document.addEventListener('focusin', function () {
+                if (rtlEnabled) processInput();
+            }, { capture: true });
+            document.addEventListener('click', function (e) {
+                if (!rtlEnabled) return;
+                var t = e.target;
+                if (!t || !t.closest || t.closest('.rtl-widget-container')) return;
+                if (t.closest('[role="tab"], button, a, [data-thread-title]')) {
+                    requestAnimationFrame(function () { processAll(); });
+                    setTimeout(function () { if (rtlEnabled) processAll(); }, 80);
+                }
+            }, { capture: true });
         }
 
         function startEngine() {
@@ -870,7 +987,8 @@
                 faFont: savedFaFont,
                 enFont: savedEnFont,
                 codeFont: savedCodeFont,
-                lh: savedLH
+                lh: savedLH,
+                fs: savedFS
             }));
         }
 
@@ -883,7 +1001,7 @@
         // and can read/write the state vars (rtlEnabled, forceRTL, savedFaFont, ...) and call
         // the lifecycle functions (startEngine, stopEngine, updateDynamicCSS, saveConfig)
         // directly. Do NOT wrap it in its own IIFE.
-
+        
         if (!document.getElementById('rtl-widget-style')) {
             var widgetStyle = document.createElement('style');
             widgetStyle.id = 'rtl-widget-style';
@@ -906,29 +1024,29 @@
             ].join('');
             document.head.appendChild(widgetStyle);
         }
-
+        
         var widgetWrapper = document.createElement('div');
         widgetWrapper.className = 'rtl-widget-container';
         widgetWrapper.innerHTML = `
               <div class="rtl-widget-trigger">
                 <svg height="20" width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
               </div>
-
+        
               <div class="rtl-widget-panel">
                 <div class="relative flex max-h-full min-h-0 flex-col rounded-3xl bg-token-dropdown-background pt-3 border border-token-border-default shadow-md">
                   <div class="flex flex-col gap-2 px-3 pb-3 pt-0 w-full h-full" style="display: flex; flex-direction: column; gap: 8px;">
-
+        
                     <div class="border-b border-token-border-default pb-2 mb-1 text-center" style="text-align: center !important;">
                         <div class="electron:heading-lg heading-base truncate text-center" style="color: var(--color-token-foreground); display: flex !important; justify-content: center !important; text-align: center; width: 100%;">ChatGPT Smart RTL</div>
                     </div>
-
+        
                     <div class="flex items-center justify-between gap-4 px-1" style="display: flex; justify-content: space-between; align-items: center;">
                       <span id="rtl-toggle-label" class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">${rtlEnabled ? 'Enabled' : 'Disabled'}</span>
                       <button id="rtl-toggle-btn" type="button" style="background-color: ${rtlEnabled ? 'var(--color-token-charts-blue, #339cff)' : '#555'}; border: none; cursor: pointer; height: 24px; width: 44px; border-radius: 9999px; position: relative;">
                         <span id="rtl-toggle-knob" style="margin-left: 4px; transform: ${rtlEnabled ? 'translateX(20px)' : 'translateX(0)'}; transition: transform 0.2s; height: 16px; width: 16px; border-radius: 9999px; background: #fff; display: block;"></span>
                       </button>
                     </div>
-
+        
                     <div id="rtl-settings-wrapper" style="position: relative; z-index: 10; opacity: ${rtlEnabled ? '1' : '0.4'}; pointer-events: ${rtlEnabled ? 'auto' : 'none'}; display: flex; flex-direction: column; gap: 8px; transition: opacity 0.3s;">
                         <div class="flex items-center justify-between gap-2 px-1 mt-1" style="display: flex; justify-content: space-between; align-items: center;">
                           <div style="display: flex; align-items: center; gap: 4px;">
@@ -942,24 +1060,24 @@
                             <span id="rtl-force-knob" style="margin-left: 4px; transform: ${forceRTL ? 'translateX(20px)' : 'translateX(0)'}; transition: transform 0.2s; height: 16px; width: 16px; border-radius: 9999px; background: #fff; display: block;"></span>
                           </button>
                         </div>
-
+        
                         <div class="h-px bg-token-border-default w-full"></div>
-
+        
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                           <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">FA/AR Font</span>
                           <input id="rtl-fafont-input" type="text" placeholder="Default: Vazirmatn" value="${savedFaFont}" class="focus-visible:ring-token-focus h-7 w-full max-w-[8.5rem] rounded-lg border border-token-border bg-token-input-background px-2 text-xs text-token-text-primary shadow-sm outline-none focus-visible:ring-2 max-sm:max-w-none" spellcheck="false">
                         </div>
-
+        
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                           <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">EN Font</span>
                           <input id="rtl-enfont-input" type="text" placeholder="Default: System" value="${savedEnFont}" class="focus-visible:ring-token-focus h-7 w-full max-w-[8.5rem] rounded-lg border border-token-border bg-token-input-background px-2 text-xs text-token-text-primary shadow-sm outline-none focus-visible:ring-2 max-sm:max-w-none" spellcheck="false">
                         </div>
-
+        
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                           <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Code Font</span>
                           <input id="rtl-codefont-input" type="text" placeholder="Default: System" value="${savedCodeFont}" class="focus-visible:ring-token-focus h-7 w-full max-w-[8.5rem] rounded-lg border border-token-border bg-token-input-background px-2 text-xs text-token-text-primary shadow-sm outline-none focus-visible:ring-2 max-sm:max-w-none" spellcheck="false">
                         </div>
-
+        
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px;">
                           <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Line Height</span>
                           <div style="display: flex; align-items: center; gap: 8px;">
@@ -967,9 +1085,9 @@
                             <button id="rtl-lh-reset" type="button" class="text-token-text-primary opacity-50 hover:opacity-100 transition-opacity cursor-pointer text-sm" style="background: none; border: none; padding: 0;">↺</button>
                           </div>
                         </div>
-
+        
                         <div class="h-px bg-token-border-default w-full"></div>
-
+        
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                           <div style="display: flex; align-items: center; gap: 4px;">
                             <span class="font-medium text-xs" style="font-size: 12px; color: var(--color-token-foreground);">Type @ with Shift+2</span>
@@ -982,9 +1100,9 @@
                             <span id="rtl-at-knob" style="margin-left: 4px; transform: ${fixAtSign ? 'translateX(20px)' : 'translateX(0)'}; transition: transform 0.2s; height: 16px; width: 16px; border-radius: 9999px; background: #fff; display: block;"></span>
                           </button>
                         </div>
-
+        
                         <div class="h-px bg-token-border-default w-full"></div>
-
+        
                         <a href="https://github.com/mmnaderi/chatgpt-rtl" target="_blank" class="rtl-github-link">
                           <svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg>
                           Star on GitHub
@@ -995,7 +1113,7 @@
               </div>
         `;
         document.body.appendChild(widgetWrapper);
-
+        
         var _wToggleBtn = document.getElementById('rtl-toggle-btn');
         var _wToggleKnob = document.getElementById('rtl-toggle-knob');
         var _wToggleLabel = document.getElementById('rtl-toggle-label');
@@ -1009,7 +1127,7 @@
         var _wCodeFontInput = document.getElementById('rtl-codefont-input');
         var _wLhInput = document.getElementById('rtl-lh-input');
         var _wLhResetBtn = document.getElementById('rtl-lh-reset');
-
+        
         _wToggleBtn.addEventListener('click', function () {
             rtlEnabled = !rtlEnabled;
             saveConfig();
@@ -1020,7 +1138,7 @@
             _wToggleBtn.style.backgroundColor = rtlEnabled ? 'var(--color-token-charts-blue, #339cff)' : '#555';
             if (rtlEnabled) startEngine(); else stopEngine();
         });
-
+        
         _wForceBtn.addEventListener('click', function () {
             forceRTL = !forceRTL;
             saveConfig();
@@ -1028,38 +1146,38 @@
             _wForceBtn.style.backgroundColor = forceRTL ? 'var(--color-token-charts-blue, #339cff)' : '#555';
             updateDynamicCSS();
         });
-
+        
         _wAtBtn.addEventListener('click', function () {
             fixAtSign = !fixAtSign;
             saveConfig();
             _wAtKnob.style.transform = fixAtSign ? 'translateX(20px)' : 'translateX(0)';
             _wAtBtn.style.backgroundColor = fixAtSign ? 'var(--color-token-charts-blue, #339cff)' : '#555';
         });
-
+        
         _wFaFontInput.addEventListener('input', function () {
             savedFaFont = _wFaFontInput.value.trim();
             saveConfig();
             updateDynamicCSS();
         });
-
+        
         _wEnFontInput.addEventListener('input', function () {
             savedEnFont = _wEnFontInput.value.trim();
             saveConfig();
             updateDynamicCSS();
         });
-
+        
         _wCodeFontInput.addEventListener('input', function () {
             savedCodeFont = _wCodeFontInput.value.trim();
             saveConfig();
             updateDynamicCSS();
         });
-
+        
         _wLhInput.addEventListener('input', function () {
             savedLH = _wLhInput.value;
             saveConfig();
             updateDynamicCSS();
         });
-
+        
         _wLhResetBtn.addEventListener('click', function () {
             _wLhInput.value = '1.6';
             savedLH = '1.6';
